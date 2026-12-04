@@ -4,6 +4,14 @@
 
 > Bộ dữ liệu và ảnh là ví dụ phục vụ bài tập. Tài khoản quản trị và mật khẩu có trong `.env.example` chỉ dành cho môi trường demo; **phải đổi trước khi đặt cổng Codespaces ở chế độ Public**. Không dùng để kinh doanh khi chưa bổ sung bảo mật và vận hành thực tế.
 
+
+
+## Chức năng khách hàng đã bổ sung
+- Tại **Tài khoản của tôi**, khách có thể cập nhật họ tên, số điện thoại, ngày sinh và đổi mật khẩu sau khi xác minh mật khẩu hiện tại.
+- Khách có thể hủy đơn COD đang ở trạng thái **Chờ xác nhận**. Việc hủy kiểm tra quyền sở hữu và khóa đơn trong transaction trước khi hoàn lại tồn kho.
+- Đơn chuyển khoản không cho khách tự hủy từ giao diện vì cần cửa hàng kiểm tra giao dịch và xử lý đối soát.
+- Trang **Sản phẩm** hỗ trợ lọc giá từ/đến, sắp xếp và phân trang 12 sản phẩm mỗi trang.
+
 ## 0. Sửa nhầm lẫn với bản trước
 
 Bạn đang mở repo `nextech-mvc` với `app/Controllers/*.php` và Dockerfile PHP. **Không thể chỉ thay `docker compose ...` rồi ứng dụng tự trở thành Java**. Cần đưa mã nguồn Java mới vào repo. Đơn giản và ít lỗi nhất là **tạo repository mới `nextech-java-mvc`** thay vì đổ file Java lẫn với file PHP. Giữ repo PHP cũ để đối chiếu hoặc xóa sau.
@@ -177,7 +185,10 @@ docker compose logs --tail=100 web db
 ## 9. Bảo mật và giới hạn của demo
 
 - Đã sử dụng Spring Security cho trang admin, BCrypt cho mật khẩu quản trị, CSRF token, Prepared Statements qua JdbcTemplate, hạn chế loại file và định dạng lại ảnh, kiểm tra đơn trên server và dùng giao dịch cho ghi đơn/trừ tồn.
-- Chưa có tài khoản khách đăng nhập, theo dõi giao hàng công khai, thanh toán thực, email, giao hàng tự động, backup hoặc chính sách bảo vệ dữ liệu cá nhân. Cần bổ sung trước khi bán hàng thật.
+- Đã có tài khoản khách hàng, hồ sơ/avatar, quên mật khẩu qua email, lịch sử và timeline đơn hàng, báo cáo quản trị/AI và xuất Excel.
+- Khách hàng có thể cập nhật thông tin cá nhân, đổi mật khẩu và tự hủy đơn COD khi đơn vẫn ở trạng thái chờ xác nhận. Đơn chuyển khoản cần Admin đối soát trước khi hủy.
+- Danh mục hỗ trợ tìm kiếm, lọc khoảng giá, sắp xếp và phân trang ở phía MySQL.
+- Chưa tích hợp cổng thanh toán trực tuyến có callback/webhook, API vận chuyển thực, hoàn tiền, voucher, đánh giá sản phẩm, sổ địa chỉ và quy trình đổi trả. Cần cấu hình đối tác và kiểm thử bảo mật trước khi nhận đơn thật.
 
 ## 10. Chạy không qua Docker (máy cá nhân có Java 21 + Maven + MySQL)
 
