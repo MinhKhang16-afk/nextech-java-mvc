@@ -8,11 +8,22 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import vn.nextech.repository.ShopRepository;
+import vn.nextech.service.WishlistService;
+import vn.nextech.service.CustomerAccountService;
+import org.springframework.security.core.Authentication;
 
 @Controller
 public class ShopController {
     private final ShopRepository shop;
-    public ShopController(ShopRepository shop){this.shop=shop;}
+    private final WishlistService wishlist;
+    private final CustomerAccountService customers;
+
+    public ShopController(ShopRepository shop, WishlistService wishlist,
+                          CustomerAccountService customers) {
+        this.shop = shop;
+        this.wishlist = wishlist;
+        this.customers = customers;
+    }
     @GetMapping("/")
     public String home(Model m){m.addAttribute("featured",shop.featured());return "home";}
     @GetMapping("/san-pham")
@@ -52,8 +63,17 @@ public class ShopController {
         return "products";
     }
     @GetMapping("/san-pham/{id}")
-    public String detail(@PathVariable int id,Model m){
-        m.addAttribute("product",shop.activeById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    public String detail(@PathVariable int id, Authentication authentication, Model m) {
+        m.addAttribute("product", shop.activeById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        boolean isWishlisted = false;
+        if (authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()))) {
+            isWishlisted = customers.findByEmail(authentication.getName())
+                .map(account -> wishlist.contains(account.id(), id)).orElse(false);
+        }
+        m.addAttribute("isWishlisted", isWishlisted);
         return "detail";
     }
     @GetMapping("/dang-nhap")
