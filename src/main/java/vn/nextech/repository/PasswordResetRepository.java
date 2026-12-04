@@ -37,13 +37,32 @@ public class PasswordResetRepository {
     }
 
     public int consumeAndUpdatePassword(String tokenHash, String passwordHash) {
-        return jdbc.update(
+        // First consume exactly one valid token by updating only the reset-token table.
+        // Keeping this as a single-table UPDATE makes the JDBC row count deterministic.
+        int consumed = jdbc.update(
+            "UPDATE tai_khoan_password_reset t " +
+            "SET t.used_at=NOW() " +
+            "WHERE t.token_hash=? AND t.used_at IS NULL AND t.expires_at>NOW() " +
+            "AND EXISTS (SELECT 1 FROM tai_khoan tk " +
+            "            WHERE tk.tai_khoan_id=t.tai_khoan_id AND tk.trang_thai=1)",
+            tokenHash
+        );
+        if (consumed != 1) {
+            return 0;
+        }
+
+        // Then update the account password. The service invokes this method inside
+        // a transaction, so a failure here rolls back token consumption as well.
+        int passwordUpdated = jdbc.update(
             "UPDATE tai_khoan tk " +
             "JOIN tai_khoan_password_reset t ON t.tai_khoan_id=tk.tai_khoan_id " +
-            "SET tk.mat_khau_hash=?, t.used_at=NOW() " +
-            "WHERE t.token_hash=? AND t.used_at IS NULL AND t.expires_at>NOW() " +
-            "AND tk.trang_thai=1",
+            "SET tk.mat_khau_hash=? " +
+            "WHERE t.token_hash=? AND t.used_at IS NOT NULL AND tk.trang_thai=1",
             passwordHash, tokenHash
         );
+        if (passwordUpdated != 1) {
+            throw new IllegalStateException("Không thể cập nhật mật khẩu cho token đặt lại hợp lệ.");
+        }
+        return 1;
     }
 }
