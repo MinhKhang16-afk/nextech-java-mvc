@@ -3,6 +3,7 @@
 <head th:replace="~{fragments :: head('Theo dõi đơn hàng')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: alerts}"></div>
 <main class="container section">
   <span class="eyebrow">NEXTECH MEMBER / ĐƠN HÀNG</span>
   <h1 class="admin-title" th:text="'Theo dõi đơn hàng ' + ${order.code()}">Theo dõi đơn hàng</h1>
