@@ -34,24 +34,69 @@ public class ShopRepository {
     public List<Product> featured(){
         return jdbc.query(COLUMNS+"WHERE p.trang_thai=1 AND d.trang_thai=1 AND p.noi_bat=1 ORDER BY p.san_pham_id LIMIT 8",PRODUCT);
     }
-    public List<Product> search(Integer categoryId, String term, String sort){
-        StringBuilder query=new StringBuilder(COLUMNS+"WHERE p.trang_thai=1 AND d.trang_thai=1");
-        List<Object> args=new ArrayList<>();
-        if(categoryId!=null && categoryId>0){query.append(" AND p.danh_muc_id=?"); args.add(categoryId);}
-        if(term!=null && !term.isBlank()){
-            query.append(" AND (p.ten_san_pham LIKE ? OR p.mo_ta LIKE ?)");
-            String like="%"+term.trim().replace("%","\\%").replace("_","\\_")+"%";
-            args.add(like); args.add(like);
+    public List<Product> search(Integer categoryId, String term, String sort) {
+        return searchPage(categoryId, term, sort, null, null, 10000, 0);
+    }
+
+    private String searchWhere(Integer categoryId, String term, Long minPrice,
+                               Long maxPrice, List<Object> args) {
+        StringBuilder query = new StringBuilder(
+            COLUMNS + "WHERE p.trang_thai=1 AND d.trang_thai=1"
+        );
+        if (categoryId != null && categoryId > 0) {
+            query.append(" AND p.danh_muc_id=?");
+            args.add(categoryId);
         }
-        String order=switch(sort==null?"":sort){
-            case "gia-tang" -> "p.gia_ban ASC";
-            case "gia-giam" -> "p.gia_ban DESC";
+        if (term != null && !term.isBlank()) {
+            query.append(" AND (p.ten_san_pham LIKE ? OR p.mo_ta LIKE ?)");
+            String like = "%" + term.trim().replace("%", "").replace("_", "") + "%";
+            args.add(like);
+            args.add(like);
+        }
+        if (minPrice != null && minPrice >= 0) {
+            query.append(" AND p.gia_ban>=?");
+            args.add(minPrice);
+        }
+        if (maxPrice != null && maxPrice >= 0) {
+            query.append(" AND p.gia_ban<=?");
+            args.add(maxPrice);
+        }
+        return query.toString();
+    }
+
+    private String orderBy(String sort) {
+        return switch (sort == null ? "" : sort) {
+            case "gia-tang" -> "p.gia_ban ASC, p.san_pham_id DESC";
+            case "gia-giam" -> "p.gia_ban DESC, p.san_pham_id DESC";
             case "ten" -> "p.ten_san_pham ASC";
             default -> "p.noi_bat DESC, p.san_pham_id DESC";
         };
-        query.append(" ORDER BY ").append(order);
-        return jdbc.query(query.toString(),PRODUCT,args.toArray());
     }
+
+    public List<Product> searchPage(Integer categoryId, String term, String sort,
+                                    Long minPrice, Long maxPrice, int limit, int offset) {
+        List<Object> args = new ArrayList<>();
+        StringBuilder query = new StringBuilder(
+            searchWhere(categoryId, term, minPrice, maxPrice, args)
+        );
+        query.append(" ORDER BY ").append(orderBy(sort)).append(" LIMIT ? OFFSET ?");
+        args.add(Math.max(1, Math.min(limit, 100)));
+        args.add(Math.max(0, offset));
+        return jdbc.query(query.toString(), PRODUCT, args.toArray());
+    }
+
+    public long countSearch(Integer categoryId, String term, Long minPrice, Long maxPrice) {
+        List<Object> args = new ArrayList<>();
+        String where = searchWhere(categoryId, term, minPrice, maxPrice, args)
+            .substring(COLUMNS.length());
+        Long count = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM san_pham p JOIN danh_muc d " +
+            "ON d.danh_muc_id=p.danh_muc_id " + where,
+            Long.class, args.toArray()
+        );
+        return count == null ? 0L : count;
+    }
+
     public List<Product> allAdmin(){
         return jdbc.query(COLUMNS+"ORDER BY p.san_pham_id DESC",PRODUCT);
     }
