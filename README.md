@@ -189,7 +189,8 @@ docker compose logs --tail=100 web db
 - Khách hàng có thể cập nhật thông tin cá nhân, đổi mật khẩu và tự hủy đơn COD khi đơn vẫn ở trạng thái chờ xác nhận. Đơn chuyển khoản cần Admin đối soát trước khi hủy.
 - Khách hàng có sổ địa chỉ (tối đa 10 địa chỉ, có địa chỉ mặc định), chọn địa chỉ đã lưu khi checkout và danh sách sản phẩm yêu thích.
 - Danh mục hỗ trợ tìm kiếm, lọc khoảng giá, sắp xếp và phân trang ở phía MySQL.
-- Chưa tích hợp cổng thanh toán trực tuyến có callback/webhook, API vận chuyển thực, hoàn tiền, voucher, đánh giá sản phẩm, sổ địa chỉ và quy trình đổi trả. Cần cấu hình đối tác và kiểm thử bảo mật trước khi nhận đơn thật.
+- Đánh giá sản phẩm: chỉ tài khoản đặt đơn đã hoàn tất và có đúng sản phẩm trong chi tiết đơn mới được gửi đánh giá; mỗi sản phẩm trong một đơn chỉ đánh giá một lần. Đánh giá ở trạng thái chờ duyệt và chỉ hiển thị công khai sau khi Admin duyệt tại `/quan-tri/danh-gia`.
+- Chưa tích hợp cổng thanh toán trực tuyến có callback/webhook, API vận chuyển thực, hoàn tiền tự động, voucher/khuyến mãi và quy trình đổi trả. VietQR hiện chỉ tạo thông tin chuyển khoản để Admin đối soát thủ công; không xác nhận tiền tự động.
 
 ## 10. Chạy không qua Docker (máy cá nhân có Java 21 + Maven + MySQL)
 
@@ -264,3 +265,34 @@ docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_
 docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_customer_wishlist.sql
 ```
 Cả hai script dùng `CREATE TABLE IF NOT EXISTS`; bảng địa chỉ và yêu thích gắn với tài khoản khách hàng và tự xóa dữ liệu phụ thuộc khi tài khoản/sản phẩm bị xóa theo ràng buộc khóa ngoại.
+
+
+## 11. Đánh giá sản phẩm đã mua
+
+Khách hàng chỉ được đánh giá sản phẩm khi:
+- Đăng nhập bằng tài khoản đã đặt đơn.
+- Đơn hàng chuyển sang trạng thái **Hoàn tất**.
+- Sản phẩm thực sự nằm trong chi tiết của đơn đó.
+- Chưa gửi đánh giá cho sản phẩm đó trong cùng đơn.
+
+Đánh giá phải có từ 1–5 sao, tiêu đề và nội dung hợp lệ. Bài viết được đưa vào hàng chờ; Admin duyệt/từ chối tại **Quản trị → Kiểm duyệt đánh giá**. Chỉ nội dung đã duyệt mới xuất hiện ở trang chi tiết sản phẩm. Đây là đánh giá đã xác minh giao dịch, không phải đánh giá mở tự do.
+
+### Database khi cài mới
+
+Với **volume MySQL mới hoàn toàn**, Docker Compose hiện tự chạy các migration theo thứ tự sau khi tạo schema gốc: tài khoản, thanh toán chuyển khoản, lịch sử/đặt lại mật khẩu, sổ địa chỉ, yêu thích, báo cáo quản trị và đánh giá sản phẩm.
+
+### Database đã có dữ liệu
+
+Docker MySQL chỉ chạy các script trong `/docker-entrypoint-initdb.d` khi volume được tạo lần đầu. Vì vậy, cập nhật code hoặc chạy `docker compose up --build` **không tự chạy lại migration** trên volume hiện tại. Hãy sao lưu trước, sau đó nếu database đã có các migration cũ thì chỉ chạy migration đánh giá mới một lần:
+
+```bash
+mkdir -p /workspaces/nextech-backups
+backup="/workspaces/nextech-backups/nextech_before_reviews_$(date +%Y%m%d_%H%M%S).sql"
+docker compose exec -T db sh -lc 'exec mysqldump --no-tablespaces --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' > "$backup"
+ls -lh "$backup"
+
+docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_product_reviews.sql
+docker compose up -d --build web
+```
+
+Không chạy lặp lại migration trên nếu nó đã tạo bảng thành công. Không dùng `docker compose down -v` để ép chạy migration vì lệnh đó xóa volume database và ảnh upload.
