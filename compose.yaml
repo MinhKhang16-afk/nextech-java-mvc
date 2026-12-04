@@ -13,6 +13,14 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ./sql/nextech_shop.sql:/docker-entrypoint-initdb.d/01-nextech-shop.sql:ro
+      # Fresh database only: apply additive migrations in dependency order.
+      - ./sql/upgrade_customer_accounts.sql:/docker-entrypoint-initdb.d/02-customer-accounts.sql:ro
+      - ./sql/upgrade_vcb_payment.sql:/docker-entrypoint-initdb.d/03-vcb-payment.sql:ro
+      - ./sql/upgrade_customer_self_service.sql:/docker-entrypoint-initdb.d/04-customer-self-service.sql:ro
+      - ./sql/upgrade_customer_address_book.sql:/docker-entrypoint-initdb.d/05-customer-address-book.sql:ro
+      - ./sql/upgrade_customer_wishlist.sql:/docker-entrypoint-initdb.d/06-customer-wishlist.sql:ro
+      - ./sql/upgrade_admin_analytics.sql:/docker-entrypoint-initdb.d/07-admin-analytics.sql:ro
+      - ./sql/upgrade_product_reviews.sql:/docker-entrypoint-initdb.d/08-product-reviews.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
