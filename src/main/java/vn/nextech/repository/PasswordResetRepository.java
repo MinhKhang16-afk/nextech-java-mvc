@@ -78,6 +78,5 @@ public class PasswordResetRepository {
         return 1;
     }
 
-    private record ResetTarget(long resetId, long accountId) {
-}
+    private record ResetTarget(long resetId, long accountId) { }
 }
