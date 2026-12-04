@@ -44,6 +44,21 @@ public class CustomerAccountRepository {
             avatarPath, email);
     }
 
+    public int updateProfile(String email, String fullName, String phone,
+                             java.time.LocalDate birthDate) {
+        return jdbc.update(
+            "UPDATE tai_khoan SET ho_ten=?, so_dien_thoai=?, ngay_sinh=? WHERE email=?",
+            fullName, phone, birthDate, email
+        );
+    }
+
+    public int updatePassword(String email, String passwordHash) {
+        return jdbc.update(
+            "UPDATE tai_khoan SET mat_khau_hash=? WHERE email=? AND trang_thai=1",
+            passwordHash, email
+        );
+    }
+
     public void insert(String fullName, String email, String phone,
                        java.time.LocalDate birthDate, String passwordHash) {
         jdbc.update(
