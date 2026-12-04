@@ -41,7 +41,7 @@ public class PasswordResetRepository {
         // Keeping this as a single-table UPDATE makes the JDBC row count deterministic.
         int consumed = jdbc.update(
             "UPDATE tai_khoan_password_reset t " +
-            "SET t.used_at=NOW() " +
+            "SET used_at=NOW() " +
             "WHERE t.token_hash=? AND t.used_at IS NULL AND t.expires_at>NOW() " +
             "AND EXISTS (SELECT 1 FROM tai_khoan tk " +
             "            WHERE tk.tai_khoan_id=t.tai_khoan_id AND tk.trang_thai=1)",
@@ -55,9 +55,12 @@ public class PasswordResetRepository {
         // a transaction, so a failure here rolls back token consumption as well.
         int passwordUpdated = jdbc.update(
             "UPDATE tai_khoan tk " +
-            "JOIN tai_khoan_password_reset t ON t.tai_khoan_id=tk.tai_khoan_id " +
-            "SET tk.mat_khau_hash=? " +
-            "WHERE t.token_hash=? AND t.used_at IS NOT NULL AND tk.trang_thai=1",
+            "SET mat_khau_hash=? " +
+            "WHERE tk.trang_thai=1 AND EXISTS (" +
+            "  SELECT 1 FROM tai_khoan_password_reset t " +
+            "  WHERE t.tai_khoan_id=tk.tai_khoan_id AND t.token_hash=? AND t.used_at IS NOT NULL" +
+            ")",
+
             passwordHash, tokenHash
         );
         if (passwordUpdated != 1) {
