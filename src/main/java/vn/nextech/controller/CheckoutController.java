@@ -166,7 +166,7 @@ public class CheckoutController {
                 "Thông tin Vietcombank chưa được cấu hình đầy đủ"
             );
 
-            populate(model, session);
+            populate(model, session, accountId);
             return "checkout";
         }
 
@@ -225,7 +225,7 @@ public class CheckoutController {
                 ex.getMessage()
             );
 
-            populate(model, session);
+            populate(model, session, accountId);
 
             return "checkout";
         }
