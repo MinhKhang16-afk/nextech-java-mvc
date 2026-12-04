@@ -43,6 +43,39 @@
       </tr></tbody>
     </table>
   </div>
+
+  <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
+    <h2>Đánh giá sản phẩm đã mua</h2>
+    <p class="muted">Chỉ đơn hàng đã hoàn tất mới được gửi đánh giá. Đánh giá sẽ hiển thị sau khi cửa hàng duyệt.</p>
+    <div th:each="line : ${lines}" style="padding:16px 0;border-top:1px solid #eee">
+      <strong th:text="${line.productName()}">Tên sản phẩm</strong>
+      <form th:if="${!reviewedProductIds.contains(line.productId())}"
+            th:action="@{/tai-khoan/don-hang/{orderId}/danh-gia/{productId}(orderId=${order.id()},productId=${line.productId()})}"
+            method="post" style="margin-top:10px">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label>Chấm điểm
+          <select name="rating" class="input" required>
+            <option value="5">5 sao - Rất hài lòng</option>
+            <option value="4">4 sao - Hài lòng</option>
+            <option value="3">3 sao - Bình thường</option>
+            <option value="2">2 sao - Chưa hài lòng</option>
+            <option value="1">1 sao - Không hài lòng</option>
+          </select>
+        </label>
+        <label>Tiêu đề
+          <input name="title" class="input" minlength="3" maxlength="120" required placeholder="Tóm tắt trải nghiệm">
+        </label>
+        <label>Nội dung
+          <textarea name="content" class="input" minlength="20" maxlength="2000" required rows="4"
+                    placeholder="Chia sẻ trải nghiệm thực tế của bạn (ít nhất 20 ký tự)"></textarea>
+        </label>
+        <button class="btn btn-orange" type="submit">Gửi đánh giá</button>
+      </form>
+      <p class="note" th:if="${reviewedProductIds.contains(line.productId())}">
+        Bạn đã gửi đánh giá cho sản phẩm này trong đơn hàng.
+      </p>
+    </div>
+  </div>
   <form th:if="${order.status() == 'CHO_XAC_NHAN' and order.paymentMethod() == 'COD' and order.paymentStatus() == 'CHUA_THANH_TOAN'}"
         th:action="@{/tai-khoan/don-hang/{id}/huy(id=${order.id()})}" method="post"
         onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');" style="margin:18px 0">
