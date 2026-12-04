@@ -187,6 +187,7 @@ docker compose logs --tail=100 web db
 - Đã sử dụng Spring Security cho trang admin, BCrypt cho mật khẩu quản trị, CSRF token, Prepared Statements qua JdbcTemplate, hạn chế loại file và định dạng lại ảnh, kiểm tra đơn trên server và dùng giao dịch cho ghi đơn/trừ tồn.
 - Đã có tài khoản khách hàng, hồ sơ/avatar, quên mật khẩu qua email, lịch sử và timeline đơn hàng, báo cáo quản trị/AI và xuất Excel.
 - Khách hàng có thể cập nhật thông tin cá nhân, đổi mật khẩu và tự hủy đơn COD khi đơn vẫn ở trạng thái chờ xác nhận. Đơn chuyển khoản cần Admin đối soát trước khi hủy.
+- Khách hàng có sổ địa chỉ (tối đa 10 địa chỉ, có địa chỉ mặc định), chọn địa chỉ đã lưu khi checkout và danh sách sản phẩm yêu thích.
 - Danh mục hỗ trợ tìm kiếm, lọc khoảng giá, sắp xếp và phân trang ở phía MySQL.
 - Chưa tích hợp cổng thanh toán trực tuyến có callback/webhook, API vận chuyển thực, hoàn tiền, voucher, đánh giá sản phẩm, sổ địa chỉ và quy trình đổi trả. Cần cấu hình đối tác và kiểm thử bảo mật trước khi nhận đơn thật.
 
@@ -254,3 +255,12 @@ Bản bổ sung này tạo thêm bảng `tai_khoan_dia_chi` để lưu tối đa
 docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_customer_address_book.sql
 ```
 Migration dùng `CREATE TABLE IF NOT EXISTS`, không xóa hoặc thay đổi đơn hàng, tài khoản hay volume hiện có. Khách hàng đã đăng nhập có thể quản lý địa chỉ tại **Tài khoản của tôi → Sổ địa chỉ** và chọn địa chỉ đã lưu ở bước checkout.
+
+
+### Migration sổ địa chỉ và sản phẩm yêu thích
+Hai migration mới chỉ tạo thêm bảng, không thay đổi dữ liệu đơn hàng hiện có. Hãy backup database trước rồi chạy mỗi script **một lần**:
+```bash
+docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_customer_address_book.sql
+docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_customer_wishlist.sql
+```
+Cả hai script dùng `CREATE TABLE IF NOT EXISTS`; bảng địa chỉ và yêu thích gắn với tài khoản khách hàng và tự xóa dữ liệu phụ thuộc khi tài khoản/sản phẩm bị xóa theo ràng buộc khóa ngoại.
