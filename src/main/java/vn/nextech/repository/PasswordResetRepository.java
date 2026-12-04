@@ -37,35 +37,46 @@ public class PasswordResetRepository {
     }
 
     public int consumeAndUpdatePassword(String tokenHash, String passwordHash) {
-        // First consume exactly one valid token by updating only the reset-token table.
-        // Keeping this as a single-table UPDATE makes the JDBC row count deterministic.
-        int consumed = jdbc.update(
-            "UPDATE tai_khoan_password_reset t " +
-            "SET used_at=NOW() " +
-            "WHERE t.token_hash=? AND t.used_at IS NULL AND t.expires_at>NOW() " +
-            "AND EXISTS (SELECT 1 FROM tai_khoan tk " +
-            "            WHERE tk.tai_khoan_id=t.tai_khoan_id AND tk.trang_thai=1)",
+        // Lock the matching, unexpired token and its active account in the current transaction.
+        var targets = jdbc.query(
+            "SELECT r.reset_id, r.tai_khoan_id " +
+            "FROM tai_khoan_password_reset r " +
+            "JOIN tai_khoan a ON a.tai_khoan_id=r.tai_khoan_id " +
+            "WHERE r.token_hash=? AND r.used_at IS NULL " +
+            "AND r.expires_at>NOW() AND a.trang_thai=1 " +
+            "LIMIT 1 FOR UPDATE",
+            (rs, rowNum) -> new ResetTarget(rs.getLong("reset_id"), rs.getLong("tai_khoan_id")),
             tokenHash
+        );
+        if (targets.isEmpty()) {
+            return 0;
+        }
+
+        ResetTarget target = targets.get(0);
+
+        // Consume exactly the selected token.
+        int consumed = jdbc.update(
+            "UPDATE tai_khoan_password_reset " +
+            "SET used_at=NOW() " +
+            "WHERE reset_id=? AND used_at IS NULL AND expires_at>NOW()",
+            target.resetId()
         );
         if (consumed != 1) {
             return 0;
         }
 
-        // Then update the account password. The service invokes this method inside
-        // a transaction, so a failure here rolls back token consumption as well.
+        // Update only the matching active account. Both updates participate in
+        // PasswordResetService.resetPassword's @Transactional boundary.
         int passwordUpdated = jdbc.update(
-            "UPDATE tai_khoan tk " +
-            "SET mat_khau_hash=? " +
-            "WHERE tk.trang_thai=1 AND EXISTS (" +
-            "  SELECT 1 FROM tai_khoan_password_reset t " +
-            "  WHERE t.tai_khoan_id=tk.tai_khoan_id AND t.token_hash=? AND t.used_at IS NOT NULL" +
-            ")",
-
-            passwordHash, tokenHash
+            "UPDATE tai_khoan SET mat_khau_hash=? " +
+            "WHERE tai_khoan_id=? AND trang_thai=1",
+            passwordHash, target.accountId()
         );
         if (passwordUpdated != 1) {
-            throw new IllegalStateException("Không thể cập nhật mật khẩu cho token đặt lại hợp lệ.");
+            throw new IllegalStateException("Không thể cập nhật mật khẩu cho tài khoản của token đặt lại.");
         }
         return 1;
     }
+
+    private record ResetTarget(long resetId, long accountId) {
 }
