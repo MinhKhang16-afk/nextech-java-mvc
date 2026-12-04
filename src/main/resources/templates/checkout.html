@@ -35,6 +35,16 @@
 
             <h2>Thông tin người nhận</h2>
 
+            <div class="saved-address-picker" th:if="${!savedAddresses.isEmpty()}">
+                <label for="savedAddressSelect">Chọn địa chỉ đã lưu</label>
+                <select class="input" id="savedAddressSelect" th:field="*{savedAddressId}">
+                    <option value="">-- Nhập địa chỉ giao hàng mới --</option>
+                    <option th:each="saved : ${savedAddresses}" th:value="${saved.id()}"
+                            th:attr="data-name=${saved.recipientName()},data-phone=${saved.phone()},data-address=${saved.address()}"
+                            th:text="${saved.label() + ' · ' + saved.recipientName() + ' · ' + saved.address()}">Địa chỉ lưu</option>
+                </select>
+                <a class="link" th:href="@{/tai-khoan/dia-chi}">Quản lý sổ địa chỉ</a>
+            </div>
             <div class="form-grid">
 
                 <label>
@@ -189,6 +199,22 @@
 </main>
 
 <footer th:replace="~{fragments :: footer}"></footer>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selector = document.getElementById('savedAddressSelect');
+    if (!selector) return;
+    const name = document.getElementById('fullName');
+    const phone = document.getElementById('phone');
+    const address = document.getElementById('address');
+    selector.addEventListener('change', function () {
+        const option = selector.selectedOptions[0];
+        if (!option || !option.value) return;
+        name.value = option.dataset.name || '';
+        phone.value = option.dataset.phone || '';
+        address.value = option.dataset.address || '';
+    });
+});
+</script>
 
 </body>
 </html>

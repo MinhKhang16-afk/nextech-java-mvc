@@ -29,6 +29,50 @@ public class CustomerAccountService {
         return accounts.findByEmail(normalizeEmail(email));
     }
 
+    public int updateAvatar(String email, String avatarPath) {
+        return accounts.updateAvatar(normalizeEmail(email), avatarPath);
+    }
+
+    public void updateProfile(String email, String fullName, String phone,
+                              java.time.LocalDate birthDate) {
+        String name = fullName == null ? "" : fullName.trim();
+        String normalizedPhone = phone == null ? "" : phone.trim();
+        if (name.isBlank() || name.length() > 120) {
+            throw new IllegalArgumentException("Họ tên không hợp lệ.");
+        }
+        if (!normalizedPhone.isEmpty()
+                && !normalizedPhone.matches("[0-9+ .()\\\\-]{9,20}")) {
+            throw new IllegalArgumentException("Số điện thoại không hợp lệ.");
+        }
+        if (accounts.updateProfile(normalizeEmail(email), name, normalizedPhone, birthDate) != 1) {
+            throw new IllegalArgumentException("Không thể cập nhật thông tin tài khoản.");
+        }
+    }
+
+    public void changePassword(String email, String currentPassword,
+                               String newPassword, String confirmPassword) {
+        String normalizedEmail = normalizeEmail(email);
+        CustomerAccount account = accounts.findByEmail(normalizedEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Tài khoản không tồn tại."));
+        if (currentPassword == null || !encoder.matches(currentPassword, account.passwordHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác.");
+        }
+        if (newPassword == null
+                || newPassword.getBytes(StandardCharsets.UTF_8).length < 8
+                || newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Mật khẩu mới phải từ 8 đến 72 byte UTF-8.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("Mật khẩu xác nhận không khớp.");
+        }
+        if (encoder.matches(newPassword, account.passwordHash())) {
+            throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        if (accounts.updatePassword(normalizedEmail, encoder.encode(newPassword)) != 1) {
+            throw new IllegalArgumentException("Không thể cập nhật mật khẩu.");
+        }
+    }
+
     public void register(RegistrationForm form) {
         String email = normalizeEmail(form.getEmail());
         String password = form.getPassword();
