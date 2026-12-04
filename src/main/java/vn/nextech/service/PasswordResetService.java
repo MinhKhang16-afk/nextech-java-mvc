@@ -4,6 +4,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import java.util.HexFormat;
 
 @Service
 public class PasswordResetService {
+    private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
     private final PasswordResetRepository tokens;
     private final CustomerAccountService customers;
     private final PasswordEncoder encoder;
@@ -74,6 +77,8 @@ public class PasswordResetService {
         try {
             mailSender.getObject().send(message);
         } catch (MailException ex) {
+            // Log the provider/transport failure without exposing SMTP credentials or the reset token.
+            log.error("SMTP send failed for customer account id={}. Check DNS, network connectivity, and SMTP authentication.", account.id(), ex);
             tokens.invalidateOutstanding(account.id());
             throw new IllegalStateException("Không gửi được email đặt lại mật khẩu. Hãy kiểm tra cấu hình SMTP.", ex);
         }
