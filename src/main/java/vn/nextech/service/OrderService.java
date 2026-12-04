@@ -139,6 +139,30 @@ public class OrderService {
         return new OrderReceipt(code, total, paymentMethod);
     }
 
+    // Khách hàng chỉ được tự hủy đơn COD khi cửa hàng chưa xác nhận.
+    // Đơn chuyển khoản phải do Admin xử lý để tránh tự hoàn tiền sai lệch.
+    @Transactional
+    public void cancelCustomerOrder(long orderId, long accountId) {
+        if (orderId <= 0 || accountId <= 0) {
+            throw new IllegalArgumentException("Đơn hàng không hợp lệ.");
+        }
+        var order = orders.lockOwnedByAccount(orderId, accountId)
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng."));
+        if (!"CHO_XAC_NHAN".equals(order.status())) {
+            throw new IllegalArgumentException("Chỉ có thể hủy đơn đang chờ xác nhận.");
+        }
+        if (!"COD".equals(order.paymentMethod())
+                || !"CHUA_THANH_TOAN".equals(order.paymentStatus())) {
+            throw new IllegalArgumentException(
+                "Đơn chuyển khoản cần được cửa hàng hỗ trợ hủy và đối soát thanh toán."
+            );
+        }
+        orders.restock(orderId);
+        orders.updateStatus(orderId, "DA_HUY");
+        orders.addStatusHistory(orderId, "DA_HUY",
+            "Khách hàng đã chủ động hủy đơn trước khi cửa hàng xác nhận.");
+    }
+
     // Admin xác nhận đã nhận được tiền chuyển khoản
     @Transactional
     public void confirmTransferPayment(
