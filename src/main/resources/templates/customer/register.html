@@ -18,9 +18,10 @@
         <small class="field-error" th:errors="*{phone}"></small></label>
       <label>Ngày sinh (tùy chọn)<input class="input" type="date" th:field="*{birthDate}">
         <small class="field-error" th:errors="*{birthDate}"></small></label>
-      <label>Mật khẩu *
+      <div class="password-field">
+        <label for="register-password">Mật khẩu *</label>
         <span class="password-input-wrap">
-          <input class="input" type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required data-password-toggle>
+          <input id="register-password" class="input" type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required data-password-toggle>
           <button class="password-toggle" type="button" data-password-toggle-button
                   aria-label="Hiển thị mật khẩu" title="Hiển thị mật khẩu" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" data-eye-open>
@@ -35,10 +36,12 @@
             </svg>
           </button>
         </span>
-        <small class="field-error" th:errors="*{password}"></small></label>
-      <label>Xác nhận mật khẩu *
+        <small class="field-error" th:errors="*{password}"></small>
+      </div>
+      <div class="password-field">
+        <label for="register-confirm-password">Xác nhận mật khẩu *</label>
         <span class="password-input-wrap">
-          <input class="input" type="password" name="confirmPassword" autocomplete="new-password" required data-password-toggle>
+          <input id="register-confirm-password" class="input" type="password" name="confirmPassword" autocomplete="new-password" required data-password-toggle>
           <button class="password-toggle" type="button" data-password-toggle-button
                   aria-label="Hiển thị mật khẩu" title="Hiển thị mật khẩu" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" data-eye-open>
@@ -53,7 +56,8 @@
             </svg>
           </button>
         </span>
-        <small class="field-error" th:errors="*{confirmPassword}"></small></label>
+        <small class="field-error" th:errors="*{confirmPassword}"></small>
+      </div>
       <button class="btn btn-orange block" type="submit">Đăng ký tài khoản</button>
     </form>
     <p class="auth-switch">Đã có tài khoản? <a class="link" th:href="@{/tai-khoan/dang-nhap}">Đăng nhập</a></p>
