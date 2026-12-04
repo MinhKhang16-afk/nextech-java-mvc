@@ -80,3 +80,4 @@ public class PasswordResetRepository {
 
     private record ResetTarget(long resetId, long accountId) {
 }
+}
