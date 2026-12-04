@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import vn.nextech.repository.ShopRepository;
 import vn.nextech.service.WishlistService;
 import vn.nextech.service.CustomerAccountService;
+import vn.nextech.service.ProductReviewService;
 import org.springframework.security.core.Authentication;
 
 @Controller
@@ -17,12 +18,14 @@ public class ShopController {
     private final ShopRepository shop;
     private final WishlistService wishlist;
     private final CustomerAccountService customers;
+    private final ProductReviewService productReviews;
 
     public ShopController(ShopRepository shop, WishlistService wishlist,
-                          CustomerAccountService customers) {
+                          CustomerAccountService customers, ProductReviewService productReviews) {
         this.shop = shop;
         this.wishlist = wishlist;
         this.customers = customers;
+        this.productReviews = productReviews;
     }
     @GetMapping("/")
     public String home(Model m){m.addAttribute("featured",shop.featured());return "home";}
@@ -74,6 +77,8 @@ public class ShopController {
                 .map(account -> wishlist.contains(account.id(), id)).orElse(false);
         }
         m.addAttribute("isWishlisted", isWishlisted);
+        m.addAttribute("reviewSummary", productReviews.summaryForProduct(id));
+        m.addAttribute("productReviews", productReviews.approvedForProduct(id));
         return "detail";
     }
     @GetMapping("/dang-nhap")
