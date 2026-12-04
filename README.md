@@ -246,3 +246,11 @@ Không commit `.env` và không gửi các giá trị SMTP lên chat. Token đ�
 
 ### Xuất Excel
 Admin có thể tải XLSX từ Dashboard (doanh thu), Quản lý đơn hàng, Quản lý khách hàng và Quản lý sản phẩm. Tệp xuất sử dụng bộ lọc tương ứng ở trang đơn hàng/khách hàng và giới hạn tối đa 50.000 dòng cho mỗi lần xuất.
+
+
+### Migration sổ địa chỉ khách hàng
+Bản bổ sung này tạo thêm bảng `tai_khoan_dia_chi` để lưu tối đa 10 địa chỉ cho mỗi khách hàng. Hãy backup database trước, sau đó chạy migration mới **một lần**:
+```bash
+docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_customer_address_book.sql
+```
+Migration dùng `CREATE TABLE IF NOT EXISTS`, không xóa hoặc thay đổi đơn hàng, tài khoản hay volume hiện có. Khách hàng đã đăng nhập có thể quản lý địa chỉ tại **Tài khoản của tôi → Sổ địa chỉ** và chọn địa chỉ đã lưu ở bước checkout.
