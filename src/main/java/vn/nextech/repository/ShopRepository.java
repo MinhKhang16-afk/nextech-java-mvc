@@ -49,7 +49,7 @@ public class ShopRepository {
         }
         if (term != null && !term.isBlank()) {
             query.append(" AND (p.ten_san_pham LIKE ? OR p.mo_ta LIKE ?)");
-            String like = "%" + term.trim().replace("%", "\\\\%").replace("_", "\\\\_") + "%";
+            String like = "%" + term.trim().replace("%", "").replace("_", "") + "%";
             args.add(like);
             args.add(like);
         }
