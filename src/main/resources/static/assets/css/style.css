@@ -85,3 +85,20 @@
 .password-toggle [hidden] {
   display: none !important;
 }
+
+.password-field {
+  margin: 12px 0;
+}
+.password-field > label {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.password-field .password-input-wrap {
+  margin-top: 0;
+}
+.password-field .field-error {
+  display: block;
+  margin-top: 3px;
+}
