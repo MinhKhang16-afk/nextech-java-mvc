@@ -21,6 +21,9 @@ import java.io.IOException;
 import vn.nextech.model.CustomerAccount;
 import vn.nextech.model.RegistrationForm;
 import vn.nextech.service.CustomerAccountService;
+import vn.nextech.model.CustomerProfileForm;
+import vn.nextech.model.ChangePasswordForm;
+import vn.nextech.service.OrderService;
 
 import java.util.Objects;
 
@@ -29,12 +32,15 @@ public class CustomerAccountController {
     private final CustomerAccountService customers;
     private final OrderRepository orders;
     private final ImageService images;
+    private final OrderService orderService;
 
     public CustomerAccountController(CustomerAccountService customers,
-                                     OrderRepository orders, ImageService images) {
+                                     OrderRepository orders, ImageService images,
+                                     OrderService orderService) {
         this.customers = customers;
         this.orders = orders;
         this.images = images;
+        this.orderService = orderService;
     }
 
     @GetMapping("/tai-khoan/dang-ky")
@@ -74,6 +80,61 @@ public class CustomerAccountController {
         if (!isCustomer(authentication)) return "redirect:/tai-khoan/dang-nhap";
         CustomerAccount account = customers.findByEmail(authentication.getName())
             .orElseThrow(() -> new IllegalStateException("Tài khoản không tồn tại"));
+        populateProfileModel(model, account);
+        return "customer/profile";
+    }
+
+    @PostMapping("/tai-khoan/cap-nhat")
+    public String updateProfile(@Valid @ModelAttribute("profileForm") CustomerProfileForm form,
+                                BindingResult errors, Authentication authentication,
+                                Model model, RedirectAttributes flash) {
+        if (!isCustomer(authentication)) return "redirect:/tai-khoan/dang-nhap";
+        CustomerAccount account = customers.findByEmail(authentication.getName())
+            .orElseThrow(() -> new IllegalStateException("Tài khoản không tồn tại"));
+        if (errors.hasErrors()) {
+            populateProfileModel(model, account);
+            return "customer/profile";
+        }
+        try {
+            customers.updateProfile(authentication.getName(), form.getFullName(),
+                form.getPhone(), form.getBirthDate());
+            flash.addFlashAttribute("message", "Đã cập nhật thông tin cá nhân.");
+            return "redirect:/tai-khoan";
+        } catch (IllegalArgumentException ex) {
+            errors.reject("profile.invalid", ex.getMessage());
+            populateProfileModel(model, account);
+            return "customer/profile";
+        }
+    }
+
+    @PostMapping("/tai-khoan/doi-mat-khau")
+    public String changePassword(@Valid @ModelAttribute("changePasswordForm") ChangePasswordForm form,
+                                 BindingResult errors, Authentication authentication,
+                                 Model model, RedirectAttributes flash) {
+        if (!isCustomer(authentication)) return "redirect:/tai-khoan/dang-nhap";
+        CustomerAccount account = customers.findByEmail(authentication.getName())
+            .orElseThrow(() -> new IllegalStateException("Tài khoản không tồn tại"));
+        if (form.getNewPassword() != null && form.getConfirmPassword() != null
+                && !form.getNewPassword().equals(form.getConfirmPassword())) {
+            errors.rejectValue("confirmPassword", "mismatch", "Mật khẩu xác nhận không khớp.");
+        }
+        if (errors.hasErrors()) {
+            populateProfileModel(model, account);
+            return "customer/profile";
+        }
+        try {
+            customers.changePassword(authentication.getName(), form.getCurrentPassword(),
+                form.getNewPassword(), form.getConfirmPassword());
+            flash.addFlashAttribute("message", "Đã đổi mật khẩu thành công.");
+            return "redirect:/tai-khoan";
+        } catch (IllegalArgumentException ex) {
+            errors.reject("password.invalid", ex.getMessage());
+            populateProfileModel(model, account);
+            return "customer/profile";
+        }
+    }
+
+    private void populateProfileModel(Model model, CustomerAccount account) {
         model.addAttribute("fullName", account.fullName());
         model.addAttribute("email", account.email());
         model.addAttribute("phone", account.phone());
@@ -81,7 +142,16 @@ public class CustomerAccountController {
         model.addAttribute("createdAt", account.createdAt());
         model.addAttribute("avatarPath", account.avatarPath());
         model.addAttribute("orderCount", orders.findByAccount(account.id()).size());
-        return "customer/profile";
+        if (!model.containsAttribute("profileForm")) {
+            CustomerProfileForm form = new CustomerProfileForm();
+            form.setFullName(account.fullName());
+            form.setPhone(account.phone());
+            form.setBirthDate(account.birthDate());
+            model.addAttribute("profileForm", form);
+        }
+        if (!model.containsAttribute("changePasswordForm")) {
+            model.addAttribute("changePasswordForm", new ChangePasswordForm());
+        }
     }
 
     @PostMapping("/tai-khoan/avatar")
@@ -119,6 +189,21 @@ public class CustomerAccountController {
         model.addAttribute("lines", orders.lines(id));
         model.addAttribute("history", orders.statusHistory(id));
         return "customer/order-detail";
+    }
+
+    @PostMapping("/tai-khoan/don-hang/{id}/huy")
+    public String cancelOrder(@PathVariable long id, Authentication authentication,
+                              RedirectAttributes flash) {
+        if (!isCustomer(authentication)) return "redirect:/tai-khoan/dang-nhap";
+        CustomerAccount account = customers.findByEmail(authentication.getName())
+            .orElseThrow(() -> new IllegalStateException("Tài khoản không tồn tại"));
+        try {
+            orderService.cancelCustomerOrder(id, account.id());
+            flash.addFlashAttribute("message", "Đơn hàng đã được hủy và tồn kho được cập nhật.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tai-khoan/don-hang/" + id;
     }
 
     private boolean isCustomer(Authentication authentication) {
