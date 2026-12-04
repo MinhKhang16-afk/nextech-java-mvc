@@ -14,9 +14,10 @@
       <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
       <input type="hidden" name="loginType" value="customer">
       <label>Email *<input class="input" type="email" name="username" maxlength="190" autocomplete="username" required autofocus placeholder="ban@example.com"></label>
-      <label>Mật khẩu *
+      <div class="password-field">
+        <label for="customer-login-password">Mật khẩu *</label>
         <span class="password-input-wrap">
-          <input class="input" type="password" name="password" autocomplete="current-password" required data-password-toggle>
+          <input id="customer-login-password" class="input" type="password" name="password" autocomplete="current-password" required data-password-toggle>
           <button class="password-toggle" type="button" data-password-toggle-button
                   aria-label="Hiển thị mật khẩu" title="Hiển thị mật khẩu" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" data-eye-open>
@@ -31,7 +32,7 @@
             </svg>
           </button>
         </span>
-      </label>
+      </div>
       <button type="submit" class="btn btn-orange block">Đăng nhập</button>
     </form>
     <p class="auth-switch"><a class="link" th:href="@{/tai-khoan/quen-mat-khau}">Quên mật khẩu?</a></p>
