@@ -13,4 +13,27 @@
 <a class="link" th:if="${!customerLoggedIn}" th:href="@{/tai-khoan/dang-nhap}">Đăng nhập để lưu sản phẩm yêu thích</a>
 </div>
 <div class="info-panel"><h3>Thông số sản phẩm</h3><p class="spec-text" th:text="${product.specifications()}">Thông số</p></div></div></main>
+
+<section class="container section">
+  <div class="panel">
+    <h2>Đánh giá từ khách hàng</h2>
+    <p class="muted">
+      <strong th:text="${#numbers.formatDecimal(reviewSummary.averageRating(),1,1)}">0.0</strong>/5
+      · <span th:text="${reviewSummary.reviewCount()}">0</span> đánh giá đã được duyệt
+    </p>
+    <div th:if="${#lists.isEmpty(productReviews)}" class="note">
+      Sản phẩm chưa có đánh giá được duyệt.
+    </div>
+    <article th:each="review : ${productReviews}" class="review-item" style="padding:14px 0;border-top:1px solid #eee">
+      <strong th:text="${review.title()}">Tiêu đề</strong>
+      <span th:text="${' · ' + review.rating() + '/5 sao'}">5/5 sao</span>
+      <p th:text="${review.content()}">Nội dung</p>
+      <small class="muted">
+        <span th:text="${review.customerName()}">Khách hàng</span>
+        · <span th:text="${#temporals.format(review.createdAt(),'dd/MM/yyyy')}">01/01/2026</span>
+        · Đã mua hàng
+      </small>
+    </article>
+  </div>
+</section>
 <footer th:replace="~{fragments :: footer}"></footer></body></html>
