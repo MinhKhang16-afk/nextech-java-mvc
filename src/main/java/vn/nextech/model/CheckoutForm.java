@@ -8,7 +8,6 @@ public class CheckoutForm {
     @Size(max=120, message="Họ tên tối đa 120 ký tự")
     private String fullName;
 
-    @NotBlank(message="Hãy nhập số điện thoại")
     @Pattern(regexp="[0-9+ .()\\-]{9,20}", message="Số điện thoại không hợp lệ")
     private String phone;
 
