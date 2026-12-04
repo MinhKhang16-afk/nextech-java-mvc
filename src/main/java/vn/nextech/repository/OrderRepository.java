@@ -112,6 +112,13 @@ public class OrderRepository {
         ).stream().findFirst();
     }
 
+    public java.util.Optional<ShopOrder> lockOwnedByAccount(long orderId, long accountId) {
+        return jdbc.query(
+            "SELECT * FROM don_hang WHERE don_hang_id=? AND tai_khoan_id=? FOR UPDATE",
+            ORDER, orderId, accountId
+        ).stream().findFirst();
+    }
+
     public List<OrderStatusEvent> statusHistory(long orderId) {
         return jdbc.query(
             "SELECT trang_thai, ghi_chu, changed_at FROM don_hang_lich_su " +
