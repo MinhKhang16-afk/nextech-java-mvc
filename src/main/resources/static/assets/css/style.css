@@ -115,3 +115,20 @@
 .account-form-panel{margin:22px 0;text-align:left}
 .account-form-panel h2{margin-bottom:6px}
 .account-form-panel .btn{margin-top:12px}
+
+/* Customer address book and checkout address selection */
+.address-form-panel{margin:22px 0}
+.address-form-panel h2,.address-list h2{font:800 20px 'Manrope';margin-top:0}
+.address-default-check{display:flex;align-items:center;gap:9px;font-weight:700;font-size:12px;margin:15px 0}
+.address-list{display:grid;gap:13px;margin:25px 0}
+.address-card{box-shadow:none}
+.address-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.address-card-heading>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.address-actions{display:flex;gap:8px;flex-wrap:wrap}
+.address-actions form{margin:0}
+.address-delete{color:#bd4545;background:#fff0ee}
+.address-card p{margin:9px 0 0}
+.saved-address-picker{display:grid;gap:8px;margin:14px 0 20px}
+.saved-address-picker label{font-size:12px;font-weight:800}
+.saved-address-picker .link{font-size:12px}
+@media(max-width:600px){.address-card-heading{align-items:flex-start;flex-direction:column}.address-actions{width:100%}}
