@@ -54,3 +54,28 @@
 .ai-report-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
 .ai-report-hint{font-size:11px;color:var(--muted)}
 .ai-report-submit:disabled{opacity:.5;cursor:not-allowed}
+
+/* NexTech blue / orange dashboard accents */
+.filter-panel{border-top:3px solid #2c6da7;background:linear-gradient(180deg,#fff 0%,#fbfdff 100%)}
+.range-label{color:#215582;background:#edf4fb;border:1px solid #dce9f5}
+.kpi-card{position:relative;overflow:hidden;border-color:#e0e9f3;box-shadow:0 5px 16px rgba(24,64,103,.055)}
+.kpi-card:before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:#8bb0d2}
+.kpi-card:nth-child(2n):before{background:#f0a06d}
+.kpi-card strong{color:#1b4d78}
+.kpi-highlight{background:linear-gradient(135deg,#15395f,#24669b);border-color:#1b4d78;box-shadow:0 10px 24px rgba(21,57,95,.16)}
+.kpi-highlight:before{background:linear-gradient(90deg,#f0783e,#ffc08f)}
+.dashboard-two-column>.panel{border-color:#e1eaf3}
+.chart-bar-track{background:#edf3f9}
+.chart-bar{background:linear-gradient(180deg,#f5a36f 0%,#ed753e 100%)}
+.inventory-list>div{border-bottom-color:#e8eef5}
+.warning-row{background:#fffaf0;padding-inline:10px!important;border-radius:8px}
+.warning-row strong{color:#a56b13}
+.danger-row{background:#fff4f1;padding-inline:10px!important;border-radius:8px}
+.danger-row strong{color:#b84f3b}
+.customer-summary>div{background:linear-gradient(145deg,#f1f6fb,#fff);border:1px solid #e3ebf4}
+.customer-summary>div:nth-child(2){border-color:#f5dfd1;background:linear-gradient(145deg,#fff5ee,#fff)}
+.birthday-list>div{background:#f3f7fc;border:1px solid #e4edf5}
+.birthday-list span{color:#d96e39;background:#fff0e7;padding:3px 7px;border-radius:7px}
+.ai-report-panel{border-top:3px solid #e9783e;background:linear-gradient(120deg,#fff 0%,#f8fbff 100%)}
+.ai-report-submit{box-shadow:0 6px 16px rgba(233,112,58,.16)}
+
