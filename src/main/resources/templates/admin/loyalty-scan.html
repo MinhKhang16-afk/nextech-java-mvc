@@ -29,7 +29,7 @@
         </label>
         <label>Mã hóa đơn
           <input class="input" name="invoiceCode" required minlength="4" maxlength="60" pattern="[A-Za-z0-9_-]{4,60}" placeholder="Ví dụ: HD202612080001">
-          <small class="note">Mỗi mã hóa đơn chỉ được cộng điểm một lần.</small>
+          <small class="note">Mỗi mã hóa đơn chỉ được cộng điểm một lần. Nhập số tiền sau khi trừ khuyến mãi tại quầy.</small>
         </label>
         <label>Giá trị hóa đơn (₫)
           <input class="input" name="amount" type="number" min="1000" max="1000000000000" step="1000" required placeholder="Ví dụ: 12990000">
@@ -37,7 +37,11 @@
         <label>Ghi chú (không bắt buộc)
           <input class="input" name="description" maxlength="200" placeholder="Mua hàng tại cửa hàng">
         </label>
-        <div class="loyalty-cashier-rule">Quy đổi: 1.000₫ giá trị hóa đơn = 1 điểm. Điểm được cộng vào ví thành viên ngay sau khi xác nhận.</div>
+        <div class="loyalty-cashier-rule">
+          Điểm cơ bản: 1.000₫ = 1 điểm. Hệ số tự động theo hạng tại thời điểm mua:
+          Silver ×1,0 · Gold ×1,2 · Diamond ×1,5.
+          Doanh số được ghi nhận để xét hạng trong 365 ngày gần nhất.
+        </div>
         <button class="btn btn-orange block" type="submit">Xác nhận cộng điểm</button>
       </form>
     </section>
