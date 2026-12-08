@@ -41,10 +41,15 @@ public class LoyaltyController {
     public String dashboard(Authentication authentication, Model model) {
         CustomerAccount account = currentAccount(authentication);
         var wallet = loyalty.wallet(account.id());
+        boolean birthdayVoucherGranted =
+            loyalty.issueBirthdayVoucherIfEligible(account.id(), account.birthDate());
         model.addAttribute("wallet", wallet);
+        model.addAttribute("tierStatus", loyalty.tierStatus(account.id()));
         model.addAttribute("transactions", loyalty.transactions(account.id()));
-        model.addAttribute("rewards", loyalty.rewards());
+        model.addAttribute("rewards", loyalty.rewardsForMember(account.id()));
         model.addAttribute("vouchers", loyalty.vouchers(account.id()));
+        model.addAttribute("birthdayVoucherGranted", birthdayVoucherGranted);
+        model.addAttribute("birthdayMissing", account.birthDate() == null);
         return "customer/loyalty";
     }
 
