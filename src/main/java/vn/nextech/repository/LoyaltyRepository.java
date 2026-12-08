@@ -28,7 +28,7 @@ public class LoyaltyRepository {
         new LoyaltyReward(rs.getLong("reward_id"), rs.getString("ma_chien_dich"),
             rs.getString("ten_uu_dai"), rs.getString("mo_ta"), rs.getLong("diem_can"),
             rs.getLong("gia_tri_giam"), rs.getLong("don_hang_toi_thieu"),
-            rs.getInt("so_ngay_hieu_luc"));
+            rs.getInt("so_ngay_hieu_luc"), rs.getString("tier_code"));
 
     private static final RowMapper<CustomerVoucher> CUSTOMER_VOUCHER = (rs, n) -> {
         Timestamp usedAt = rs.getTimestamp("used_at");
@@ -85,18 +85,70 @@ public class LoyaltyRepository {
         );
     }
 
-    public List<LoyaltyReward> activeRewards() {
+    public List<LoyaltyReward> activeRewardsForTier(String tierCode) {
         return jdbc.query(
-            "SELECT * FROM nextech_loyalty_rewards WHERE trang_thai=1 ORDER BY diem_can",
-            REWARD
+            "SELECT r.*, tr.tier_code FROM nextech_loyalty_rewards r " +
+            "JOIN nextech_loyalty_tier_reward_rules tr ON tr.reward_id=r.reward_id " +
+            "WHERE r.trang_thai=1 AND tr.birthday_only=0 " +
+            "AND CASE tr.tier_code WHEN 'SILVER' THEN 1 WHEN 'GOLD' THEN 2 ELSE 3 END " +
+            "<= CASE ? WHEN 'SILVER' THEN 1 WHEN 'GOLD' THEN 2 ELSE 3 END " +
+            "ORDER BY r.diem_can, r.gia_tri_giam",
+            REWARD, tierCode
         );
     }
 
-    public Optional<LoyaltyReward> findActiveReward(long rewardId) {
+    public Optional<LoyaltyReward> findActiveRewardForTier(long rewardId, String tierCode) {
         return jdbc.query(
-            "SELECT * FROM nextech_loyalty_rewards WHERE reward_id=? AND trang_thai=1",
-            REWARD, rewardId
+            "SELECT r.*, tr.tier_code FROM nextech_loyalty_rewards r " +
+            "JOIN nextech_loyalty_tier_reward_rules tr ON tr.reward_id=r.reward_id " +
+            "WHERE r.reward_id=? AND r.trang_thai=1 AND tr.birthday_only=0 " +
+            "AND CASE tr.tier_code WHEN 'SILVER' THEN 1 WHEN 'GOLD' THEN 2 ELSE 3 END " +
+            "<= CASE ? WHEN 'SILVER' THEN 1 WHEN 'GOLD' THEN 2 ELSE 3 END",
+            REWARD, rewardId, tierCode
         ).stream().findFirst();
+    }
+
+    public Optional<LoyaltyReward> findBirthdayReward(String tierCode) {
+        return jdbc.query(
+            "SELECT r.*, tr.tier_code FROM nextech_loyalty_rewards r " +
+            "JOIN nextech_loyalty_tier_reward_rules tr ON tr.reward_id=r.reward_id " +
+            "WHERE r.trang_thai=1 AND tr.birthday_only=1 AND tr.tier_code=? LIMIT 1",
+            REWARD, tierCode
+        ).stream().findFirst();
+    }
+
+    public long qualifyingSpendSince(long accountId, Timestamp from) {
+        Long value = jdbc.queryForObject(
+            "SELECT COALESCE(SUM(gia_tri_hop_le),0) FROM nextech_loyalty_qualifying_spend " +
+            "WHERE tai_khoan_id=? AND created_at>=?",
+            Long.class, accountId, from
+        );
+        return value == null ? 0L : value;
+    }
+
+    public void insertQualifyingSpend(long accountId, String source, String invoiceCode,
+                                      Long orderId, long amount, String tierCode, long points) {
+        jdbc.update(
+            "INSERT INTO nextech_loyalty_qualifying_spend " +
+            "(tai_khoan_id,nguon,ma_hoa_don,don_hang_id,gia_tri_hop_le,hang_tai_thoi_diem,diem_da_cong) " +
+            "VALUES(?,?,?,?,?,?,?)",
+            accountId, source, invoiceCode, orderId, amount, tierCode, points
+        );
+    }
+
+    public boolean hasBirthdayIssue(long accountId, int year) {
+        Integer count = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM nextech_loyalty_birthday_issues WHERE tai_khoan_id=? AND reward_year=?",
+            Integer.class, accountId, year
+        );
+        return count != null && count > 0;
+    }
+
+    public void insertBirthdayIssue(long accountId, int year, String voucherCode) {
+        jdbc.update(
+            "INSERT INTO nextech_loyalty_birthday_issues(tai_khoan_id,reward_year,ma_voucher) VALUES(?,?,?)",
+            accountId, year, voucherCode
+        );
     }
 
     private String voucherSelect() {
