@@ -284,11 +284,6 @@ public class AdminExportController {
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-            workbook.getProperties().getCoreProperties()
-                .setCreator("NEXTECH");
-            workbook.getProperties().getCoreProperties()
-                .setTitle(filename);
-
             writer.accept(workbook);
             workbook.write(out);
 
