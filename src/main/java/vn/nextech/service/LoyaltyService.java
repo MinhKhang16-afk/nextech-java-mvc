@@ -181,7 +181,7 @@ public class LoyaltyService {
             .orElseThrow(() -> new IllegalStateException("Chưa cấu hình voucher sinh nhật cho hạng " + tier.displayName() + "."));
 
         String code = newVoucherCode();
-        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+        LocalDateTime now = LocalDateTime.now();
         repository.insertCustomerVoucher(accountId, birthdayReward.id(), code,
             Timestamp.valueOf(now), Timestamp.valueOf(now.plusDays(birthdayReward.validDays())));
         repository.insertBirthdayIssue(accountId, year, code);
@@ -257,7 +257,7 @@ public class LoyaltyService {
     }
 
     private LocalDateTime rollingWindowStart() {
-        return LocalDateTime.now(BUSINESS_ZONE).minusDays(365);
+        return LocalDateTime.now().minusDays(365);
     }
 
     private static long calculatePoints(long amount, LoyaltyTier tier) {
