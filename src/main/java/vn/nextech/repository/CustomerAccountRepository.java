@@ -3,6 +3,7 @@ package vn.nextech.repository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import vn.nextech.model.CustomerAccount;
+import vn.nextech.model.BirthdayMember;
 
 import java.sql.Date;
 import java.util.List;
@@ -37,6 +38,19 @@ public class CustomerAccountRepository {
             email
         );
         return accounts.stream().findFirst();
+    }
+
+    public List<BirthdayMember> findBirthdayMembers(int month, int day, boolean includeLeapDayBirthdays) {
+        return jdbc.query(
+            "SELECT tai_khoan_id, ngay_sinh FROM tai_khoan " +
+            "WHERE trang_thai=1 AND ngay_sinh IS NOT NULL AND MONTH(ngay_sinh)=? " +
+            "AND (DAY(ngay_sinh)=? OR (?=1 AND MONTH(ngay_sinh)=2 AND DAY(ngay_sinh)=29))",
+            (rs, row) -> new BirthdayMember(
+                rs.getLong("tai_khoan_id"),
+                rs.getDate("ngay_sinh").toLocalDate()
+            ),
+            month, day, includeLeapDayBirthdays ? 1 : 0
+        );
     }
 
     public int updateAvatar(String email, String avatarPath) {
