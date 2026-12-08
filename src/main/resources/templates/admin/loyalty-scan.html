@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Quét QR tích điểm')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: alerts}"></div>
+<main class="container section loyalty-admin-page">
+  <h1 class="admin-title">Quét QR thành viên &amp; cộng điểm</h1>
+  <div th:replace="~{admin/nav :: adminnav}"></div>
+  <div class="loyalty-admin-layout">
+    <section class="panel loyalty-camera-panel">
+      <span class="eyebrow">MEMBER QR SCANNER</span>
+      <h2>Quét mã thành viên</h2>
+      <p class="muted">Khách hàng mở QR trong trang Điểm thưởng NEXTECH. Nhân viên hướng camera vào mã trên điện thoại của khách.</p>
+      <video id="memberQrVideo" class="loyalty-camera" playsinline muted></video>
+      <div class="loyalty-camera-actions">
+        <button class="btn btn-orange" type="button" id="startMemberScanner">Bật camera</button>
+        <button class="btn btn-outline" type="button" id="stopMemberScanner" disabled>Dừng camera</button>
+      </div>
+      <p id="scannerStatus" class="note" role="status">Camera cần HTTPS hoặc localhost và quyền truy cập camera. Có thể nhập mã thành viên thủ công nếu thiết bị không hỗ trợ.</p>
+    </section>
+    <section class="panel loyalty-cashier-panel">
+      <span class="eyebrow">STORE POINTS</span>
+      <h2>Thông tin giao dịch</h2>
+      <form th:action="@{/quan-tri/tich-diem}" method="post" class="edit-form">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label>Mã thành viên
+          <input class="input" id="memberCode" name="memberCode" required maxlength="64" placeholder="Quét QR hoặc nhập mã NX...">
+        </label>
+        <label>Mã hóa đơn
+          <input class="input" name="invoiceCode" required minlength="4" maxlength="60" pattern="[A-Za-z0-9_-]{4,60}" placeholder="Ví dụ: HD202612080001">
+          <small class="note">Mỗi mã hóa đơn chỉ được cộng điểm một lần.</small>
+        </label>
+        <label>Giá trị hóa đơn (₫)
+          <input class="input" name="amount" type="number" min="1000" max="1000000000000" step="1000" required placeholder="Ví dụ: 12990000">
+        </label>
+        <label>Ghi chú (không bắt buộc)
+          <input class="input" name="description" maxlength="200" placeholder="Mua hàng tại cửa hàng">
+        </label>
+        <div class="loyalty-cashier-rule">Quy đổi: 1.000₫ giá trị hóa đơn = 1 điểm. Điểm được cộng vào ví thành viên ngay sau khi xác nhận.</div>
+        <button class="btn btn-orange block" type="submit">Xác nhận cộng điểm</button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script>
+(() => {
+  const video = document.getElementById('memberQrVideo');
+  const start = document.getElementById('startMemberScanner');
+  const stop = document.getElementById('stopMemberScanner');
+  const input = document.getElementById('memberCode');
+  const status = document.getElementById('scannerStatus');
+  let stream = null;
+  let running = false;
+  let detector = null;
+
+  function stopCamera() {
+    running = false;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    start.disabled = false;
+    stop.disabled = true;
+  }
+
+  async function scanFrame() {
+    if (!running || !stream || !detector) return;
+    try {
+      const codes = await detector.detect(video);
+      if (codes.length) {
+        const value = (codes[0].rawValue || '').trim();
+        if (value.startsWith('NEXTECH-MEMBER:')) {
+          input.value = value;
+          status.textContent = 'Đã nhận diện mã thành viên. Kiểm tra mã hóa đơn và số tiền trước khi xác nhận.';
+          stopCamera();
+          input.focus();
+          return;
+        }
+        status.textContent = 'QR không phải mã thành viên NEXTECH. Vui lòng quét lại.';
+      }
+    } catch (error) {
+      status.textContent = 'Không đọc được mã QR. Hãy giữ mã rõ nét và đủ sáng.';
+    }
+    if (running) requestAnimationFrame(scanFrame);
+  }
+
+  start.addEventListener('click', async () => {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      status.textContent = 'Trình duyệt cần HTTPS hoặc localhost và quyền truy cập camera. Bạn có thể nhập mã thành viên thủ công.';
+      return;
+    }
+    if (!('BarcodeDetector' in window)) {
+      status.textContent = 'Trình duyệt chưa hỗ trợ quét QR tích hợp. Hãy dùng camera của thiết bị khác hoặc nhập mã thành viên thủ công.';
+      return;
+    }
+    try {
+      detector = new BarcodeDetector({formats:['qr_code']});
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      video.srcObject = stream;
+      await video.play();
+      running = true;
+      start.disabled = true;
+      stop.disabled = false;
+      status.textContent = 'Đang quét... Hướng camera vào QR thành viên NEXTECH.';
+      requestAnimationFrame(scanFrame);
+    } catch (error) {
+      stopCamera();
+      status.textContent = 'Không thể mở camera. Hãy cấp quyền truy cập camera hoặc nhập mã thành viên thủ công.';
+    }
+  });
+
+  stop.addEventListener('click', stopCamera);
+  window.addEventListener('pagehide', stopCamera);
+})();
+</script>
+</body>
+</html>
