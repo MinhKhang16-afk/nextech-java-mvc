@@ -8,5 +8,6 @@ public record LoyaltyReward(
     long pointsCost,
     long discountAmount,
     long minimumOrderAmount,
-    int validDays
+    int validDays,
+    String minimumTierCode
 ) {}
