@@ -273,3 +273,28 @@ body{background:#f8fafd;color:var(--text)}
   border-color:#d9e8f6;
 }
 
+/* Homepage side ambience: soft brand color at the outer gutters, calm center. */
+body.home-page{
+  min-height:100vh;
+  background-color:#f6f9fd;
+  background-image:
+    radial-gradient(ellipse 31rem 43rem at -2% 34%,rgba(42,103,164,.19) 0%,rgba(42,103,164,.09) 46%,transparent 78%),
+    radial-gradient(ellipse 32rem 44rem at 102% 36%,rgba(239,125,66,.18) 0%,rgba(239,125,66,.08) 46%,transparent 79%),
+    radial-gradient(ellipse 48rem 18rem at 50% 82%,rgba(218,232,246,.48) 0%,transparent 76%),
+    linear-gradient(180deg,#f1f6fc 0%,#f9fbfe 48%,#f2f7fc 100%);
+  background-attachment:fixed;
+}
+.home-page main{
+  position:relative;
+  isolation:isolate;
+}
+@media(max-width:760px){
+  body.home-page{
+    background-image:
+      radial-gradient(ellipse 24rem 34rem at -18% 28%,rgba(42,103,164,.13),transparent 76%),
+      radial-gradient(ellipse 24rem 34rem at 118% 36%,rgba(239,125,66,.12),transparent 76%),
+      linear-gradient(180deg,#f4f8fc 0%,#fbfcfe 55%,#f3f7fb 100%);
+    background-attachment:scroll;
+  }
+}
+
