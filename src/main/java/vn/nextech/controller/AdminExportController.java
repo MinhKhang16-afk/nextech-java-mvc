@@ -245,7 +245,9 @@ public class AdminExportController {
 
             applyBodyStyles(summary, styles, 1, 2, 1);
             styleRow(summary.getRow(2), styles.emphasis, 2);
+            summary.getRow(2).getCell(1).setCellStyle(styles.money);
             styleRow(summary.getRow(5), styles.success, 2);
+            summary.getRow(5).getCell(1).setCellStyle(styles.successNumber);
             finishSheet(summary, 2);
             widths(summary, 2);
 
@@ -313,6 +315,8 @@ public class AdminExportController {
             IndexedColors.DARK_RED.getIndex(), true, HorizontalAlignment.RIGHT);
         CellStyle success = filledStyle(wb, IndexedColors.LIGHT_GREEN.getIndex(),
             IndexedColors.DARK_GREEN.getIndex(), true, HorizontalAlignment.CENTER);
+        CellStyle successNumber = filledStyle(wb, IndexedColors.LIGHT_GREEN.getIndex(),
+            IndexedColors.DARK_GREEN.getIndex(), true, HorizontalAlignment.RIGHT);
         CellStyle warning = filledStyle(wb, IndexedColors.LIGHT_YELLOW.getIndex(),
             IndexedColors.DARK_BLUE.getIndex(), true, HorizontalAlignment.CENTER);
         CellStyle danger = filledStyle(wb, IndexedColors.ROSE.getIndex(),
@@ -326,10 +330,11 @@ public class AdminExportController {
         number.setDataFormat(integerFormat);
         numberAlternate.setDataFormat(integerFormat);
         money.setDataFormat(integerFormat);
+        successNumber.setDataFormat(integerFormat);
 
         return new ExcelStyles(
             header, body, alternate, number, numberAlternate, money,
-            success, warning, danger, info, emphasis
+            success, successNumber, warning, danger, info, emphasis
         );
     }
 
@@ -505,6 +510,7 @@ public class AdminExportController {
             CellStyle numberAlternate,
             CellStyle money,
             CellStyle success,
+            CellStyle successNumber,
             CellStyle warning,
             CellStyle danger,
             CellStyle info,
