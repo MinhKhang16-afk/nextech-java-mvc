@@ -24,6 +24,7 @@ import vn.nextech.service.CustomerAccountService;
 import vn.nextech.service.OrderService;
 import vn.nextech.service.VietQrService;
 import vn.nextech.service.CustomerAddressService;
+import vn.nextech.service.LoyaltyService;
 
 @Controller
 public class CheckoutController {
@@ -33,19 +34,22 @@ public class CheckoutController {
     private final CustomerAccountService customers;
     private final VietQrService vietQr;
     private final CustomerAddressService addressBook;
+    private final LoyaltyService loyalty;
 
     public CheckoutController(
             CartService cart,
             OrderService orders,
             CustomerAccountService customers,
             VietQrService vietQr,
-            CustomerAddressService addressBook) {
+            CustomerAddressService addressBook,
+            LoyaltyService loyalty) {
 
         this.cart = cart;
         this.orders = orders;
         this.customers = customers;
         this.vietQr = vietQr;
         this.addressBook = addressBook;
+        this.loyalty = loyalty;
     }
 
     @GetMapping("/dat-hang")
@@ -87,6 +91,9 @@ public class CheckoutController {
         model.addAttribute("total", cart.total(session));
         model.addAttribute("savedAddresses",
             accountId == null ? java.util.List.of() : addressBook.findByAccount(accountId));
+        model.addAttribute("memberCheckout", accountId != null);
+        model.addAttribute("availableVouchers",
+            accountId == null ? java.util.List.of() : loyalty.availableVouchers(accountId));
     }
 
     private Long customerAccountId(Authentication authentication) {
@@ -189,6 +196,9 @@ public class CheckoutController {
                 "orderTotal",
                 receipt.total()
             );
+            flash.addFlashAttribute("orderSubtotal", receipt.subtotal());
+            flash.addFlashAttribute("orderDiscount", receipt.discount());
+            flash.addFlashAttribute("appliedVoucherCode", receipt.voucherCode());
 
             flash.addFlashAttribute(
                 "paymentMethod",
