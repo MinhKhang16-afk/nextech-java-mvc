@@ -1,6 +1,7 @@
 
 package vn.nextech.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class OrderService {
     private final ShopRepository products;
     private final LoyaltyService loyalty;
 
+    @Autowired
     public OrderService(
             OrderRepository orders,
             ShopRepository products,
@@ -32,6 +34,13 @@ public class OrderService {
         this.orders = orders;
         this.products = products;
         this.loyalty = loyalty;
+    }
+
+    // Backward-compatible constructor for existing unit tests and simple service fixtures.
+    public OrderService(OrderRepository orders, ShopRepository products) {
+        this.orders = orders;
+        this.products = products;
+        this.loyalty = null;
     }
 
     // Tạo đơn hàng
@@ -266,7 +275,7 @@ public class OrderService {
             default -> "Trạng thái đơn hàng được cập nhật.";
         };
         orders.addStatusHistory(orderId, requested, trackingNote);
-        if ("HOAN_TAT".equals(requested)) {
+        if (loyalty != null && "HOAN_TAT".equals(requested)) {
             orders.accountIdForOrder(orderId).ifPresent(accountId ->
                 loyalty.awardCompletedOrder(accountId, orderId, orders.get(orderId).total())
             );
