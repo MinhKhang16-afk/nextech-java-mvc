@@ -260,3 +260,16 @@ body{background:#f8fafd;color:var(--text)}
   .adminnav a{padding:9px 10px;font-size:11px}
 }
 
+/* Fix hero secondary CTA contrast: white surface must use dark readable text. */
+.hero .btn-ghost{
+  color:#194f7c;
+  background:#fff;
+  border:1px solid rgba(255,255,255,.78);
+  box-shadow:0 5px 14px rgba(8,31,55,.12);
+}
+.hero .btn-ghost:hover{
+  color:#123b61;
+  background:#eef5fc;
+  border-color:#d9e8f6;
+}
+
