@@ -3,6 +3,7 @@ package vn.nextech.model;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class LoyaltyTierTest {
     @Test
@@ -24,6 +25,6 @@ class LoyaltyTierTest {
         assertEquals(LoyaltyTier.DIAMOND, LoyaltyTier.forAnnualSpend(30_000_000));
         assertEquals(LoyaltyTier.DIAMOND, LoyaltyTier.forAnnualSpend(100_000_000));
         assertEquals(150, LoyaltyTier.DIAMOND.pointsMultiplierPercent());
-        assertEquals(null, LoyaltyTier.DIAMOND.nextTier());
+        assertNull(LoyaltyTier.DIAMOND.nextTier());
     }
 }
