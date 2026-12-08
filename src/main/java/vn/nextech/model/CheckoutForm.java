@@ -23,6 +23,9 @@ public class CheckoutForm {
     // Optional ID from the signed-in customer's address book.
     private Long savedAddressId;
 
+    @Size(max=40, message="Mã voucher tối đa 40 ký tự")
+    private String voucherCode;
+
     // COD hoặc CHUYEN_KHOAN
     private String paymentMethod = "COD";
 
@@ -43,6 +46,9 @@ public class CheckoutForm {
 
     public Long getSavedAddressId(){return savedAddressId;}
     public void setSavedAddressId(Long v){savedAddressId=v;}
+
+    public String getVoucherCode(){return voucherCode;}
+    public void setVoucherCode(String v){voucherCode=v;}
 
     public String getPaymentMethod(){return paymentMethod;}
     public void setPaymentMethod(String v){paymentMethod=v;}
