@@ -298,3 +298,33 @@ body.home-page{
   }
 }
 
+/* Product-review moderation: clear migration callout and compact action controls. */
+.review-schema-warning{
+  margin:20px 0;
+  border:1px solid #f0d7c8;
+  border-left:4px solid #e9783e;
+  background:linear-gradient(110deg,#fff8f3 0%,#fff 74%);
+}
+.review-schema-warning h2{margin:0 0 10px;color:#214f78}
+.review-schema-warning p{color:#53677f;margin:9px 0}
+.review-migration-command{
+  margin:12px 0;
+  padding:14px 16px;
+  overflow-x:auto;
+  border-radius:10px;
+  background:#173b60;
+  color:#f1f7fc;
+  font-size:12px;
+  line-height:1.7;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.review-migration-command code{color:inherit}
+.review-actions{display:flex;flex-direction:column;gap:9px;min-width:190px}
+.review-actions form{display:grid;gap:7px;margin:0}
+.review-actions .input{min-width:180px}
+@media(max-width:760px){
+  .review-schema-warning{padding:17px}
+  .review-migration-command{font-size:11px}
+}
+
