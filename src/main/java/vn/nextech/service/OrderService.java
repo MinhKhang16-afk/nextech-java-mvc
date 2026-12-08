@@ -23,12 +23,15 @@ public class OrderService {
 
     private final OrderRepository orders;
     private final ShopRepository products;
+    private final LoyaltyService loyalty;
 
     public OrderService(
             OrderRepository orders,
-            ShopRepository products) {
+            ShopRepository products,
+            LoyaltyService loyalty) {
         this.orders = orders;
         this.products = products;
+        this.loyalty = loyalty;
     }
 
     // Tạo đơn hàng
@@ -57,7 +60,7 @@ public class OrderService {
             );
         }
 
-        long total = 0;
+        long subtotal = 0;
         List<CartItem> snapshot = new ArrayList<>();
 
         // Đọc giá và tồn kho từ MySQL
@@ -84,13 +87,18 @@ public class OrderService {
                 );
             }
 
-            total = Math.addExact(
-                total,
+            subtotal = Math.addExact(
+                subtotal,
                 Math.multiplyExact(p.price(), qty)
             );
 
             snapshot.add(new CartItem(p, qty));
         }
+
+        String voucherCode = form.getVoucherCode() == null ? "" : form.getVoucherCode().trim();
+        long discount = voucherCode.isBlank() ? 0
+            : loyalty.discountForVoucher(accountId == null ? 0 : accountId, voucherCode, subtotal);
+        long total = Math.subtractExact(subtotal, discount);
 
         long customer = orders.insertCustomer(form);
 
@@ -109,10 +117,14 @@ public class OrderService {
             accountId,
             code,
             form,
+            subtotal,
             total,
             paymentMethod
         );
         orders.addStatusHistory(order, "CHO_XAC_NHAN", "Đơn hàng đã được tiếp nhận.");
+        if (discount > 0) {
+            loyalty.consumeVoucher(accountId, voucherCode, order);
+        }
 
         for (CartItem line : snapshot) {
 
@@ -136,7 +148,7 @@ public class OrderService {
             );
         }
 
-        return new OrderReceipt(code, total, paymentMethod);
+        return new OrderReceipt(code, subtotal, discount, total, paymentMethod, voucherCode);
     }
 
     // Khách hàng chỉ được tự hủy đơn COD khi cửa hàng chưa xác nhận.
@@ -254,5 +266,10 @@ public class OrderService {
             default -> "Trạng thái đơn hàng được cập nhật.";
         };
         orders.addStatusHistory(orderId, requested, trackingNote);
+        if ("HOAN_TAT".equals(requested)) {
+            orders.accountIdForOrder(orderId).ifPresent(accountId ->
+                loyalty.awardCompletedOrder(accountId, orderId, orders.get(orderId).total())
+            );
+        }
     }
 }
