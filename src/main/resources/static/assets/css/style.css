@@ -328,3 +328,87 @@ body.home-page{
   .review-migration-command{font-size:11px}
 }
 
+
+
+/* NEXTECH member rewards and QR loyalty experience */
+.loyalty-page{max-width:1180px}
+.loyalty-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr);gap:28px;align-items:center;padding:30px;border-radius:22px;background:linear-gradient(120deg,#15385f 0%,#205d91 100%);box-shadow:0 18px 44px rgba(19,57,94,.18);color:#fff}
+.loyalty-hero .eyebrow{color:#ffc19b}
+.loyalty-hero h1{max-width:620px;margin:8px 0 12px;color:#fff;font-size:clamp(27px,4vw,42px);line-height:1.12}
+.loyalty-hero-copy>p{max-width:610px;color:#e6f0f9;line-height:1.7}
+.loyalty-points-number{margin-top:22px;color:#fff;font-size:clamp(48px,7vw,72px);font-weight:900;line-height:1;letter-spacing:-2px}
+.loyalty-points-label{display:block;margin-top:7px;color:#c5d9eb;font-size:11px;font-weight:800;letter-spacing:1.4px}
+.loyalty-rule{display:inline-block;margin-top:18px;padding:10px 14px;border:1px solid rgba(255,255,255,.22);border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font-size:12px}
+.loyalty-member-card{padding:19px;border:1px solid rgba(255,255,255,.25);border-radius:18px;background:linear-gradient(150deg,#fff 0%,#edf4fb 100%);color:#173b60;text-align:center;box-shadow:0 12px 30px rgba(5,24,42,.2)}
+.loyalty-card-top{display:flex;justify-content:space-between;margin-bottom:14px;color:#285783;font-size:11px;font-weight:900;letter-spacing:1.1px}
+.loyalty-qr-shell{display:flex;justify-content:center;align-items:center;margin:0 auto 12px;width:min(100%,230px);aspect-ratio:1;background:#fff;border:1px solid #e1e9f2;border-radius:12px}
+.loyalty-qr-shell img{display:block;width:100%;max-width:210px;height:auto}
+.loyalty-member-card>strong{display:block;font-size:15px;letter-spacing:1.6px}
+.loyalty-member-card>small{display:block;margin-top:7px;color:#60748a;line-height:1.5}
+.loyalty-how{margin-top:22px;padding:24px}
+.loyalty-how h2,.loyalty-section h2{margin:0;color:#173f67}
+.loyalty-how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.loyalty-how-grid>div{padding:18px;border:1px solid #e5edf5;border-radius:14px;background:#f8fbfe}
+.loyalty-how-grid span{display:block;margin-bottom:12px;color:#e9783e;font-size:22px;font-weight:900}
+.loyalty-how-grid b{color:#204e78}
+.loyalty-how-grid p{margin:8px 0 0;color:#6e7f92;font-size:13px;line-height:1.65}
+.loyalty-section{margin-top:34px}
+.loyalty-section-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:16px}
+.loyalty-balance-pill{padding:9px 14px;border-radius:99px;background:#eaf3fb;color:#1f5b8f;font-size:13px;font-weight:800}
+.loyalty-reward-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.loyalty-reward-card{position:relative;overflow:hidden;padding:20px;border:1px solid #e4ebf3;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm)}
+.loyalty-reward-ribbon{color:#d66d39;font-size:10px;font-weight:900;letter-spacing:1.1px}
+.loyalty-reward-value{display:block;margin:16px 0 8px;color:#e66f38;font-size:30px;font-weight:900}
+.loyalty-reward-card h3{margin:0;color:#1d456e}
+.loyalty-reward-card p{min-height:40px;color:#6e7f92;font-size:13px;line-height:1.5}
+.loyalty-reward-meta{display:flex;justify-content:space-between;gap:10px;margin:15px 0;padding:11px 0;border-top:1px dashed #d9e4ef;color:#58708a;font-size:12px}
+.loyalty-reward-meta b{color:#1d5b8e}
+.loyalty-reward-card button:disabled{cursor:not-allowed;opacity:.45}
+.loyalty-voucher-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.loyalty-voucher-card{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px;border:1px dashed #c9d9e8;border-radius:14px;background:#f7fbff}
+.loyalty-voucher-card.is-inactive{opacity:.65;background:#f5f6f8}
+.loyalty-voucher-amount{display:grid;place-items:center;min-height:75px;border-radius:10px;background:#eaf3fb;color:#1e5b8f;font-size:19px;font-weight:900}
+.loyalty-voucher-info{display:grid;gap:5px;min-width:0}
+.loyalty-voucher-info b{color:#1c456c}
+.loyalty-voucher-info span{color:#d96f39;font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.loyalty-voucher-info small{color:#728298}
+.loyalty-status{align-self:start;padding:6px 8px;border-radius:99px;background:#e9f7ef;color:#29744b;font-size:9px;font-weight:900;white-space:nowrap}
+.is-inactive .loyalty-status{background:#eef0f3;color:#69798a}
+.loyalty-points-positive{color:#21824f!important;font-weight:900}
+.loyalty-points-negative{color:#c45b43!important;font-weight:900}
+.loyalty-checkout{margin:18px 0;padding:16px;border:1px solid #dce8f3;border-radius:13px;background:#f5f9fd}
+.loyalty-checkout-heading{display:flex;gap:12px;align-items:flex-start}
+.loyalty-checkout-heading h3{margin:0;color:#1f4f7a}
+.loyalty-mini-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#fff0e6;color:#e9783e;font-weight:900}
+.loyalty-checkout .input{margin-top:8px}
+.loyalty-checkout .link{display:inline-block;margin-top:10px}
+.loyalty-order-result{display:grid;gap:8px;width:min(100%,460px);margin:20px auto;padding:16px;border:1px solid #dce8f3;border-radius:14px;background:#f6faff;text-align:left}
+.loyalty-order-result>div{display:flex;justify-content:space-between;gap:14px;color:#536b83}
+.loyalty-order-result .loyalty-discount{color:#23814f}
+.loyalty-order-result .loyalty-order-total{padding-top:10px;border-top:1px solid #dce8f3;color:#1b4e7a;font-size:17px}
+.loyalty-admin-page{max-width:1140px}
+.loyalty-admin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:20px}
+.loyalty-camera-panel,.loyalty-cashier-panel{padding:22px}
+.loyalty-camera{display:block;width:100%;min-height:230px;max-height:380px;object-fit:cover;border-radius:14px;background:#102b45}
+.loyalty-camera-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.loyalty-camera-actions button:disabled{opacity:.5;cursor:not-allowed}
+.loyalty-cashier-panel h2,.loyalty-camera-panel h2{margin-top:6px;color:#1c456c}
+.loyalty-cashier-panel label{display:grid;gap:7px;margin:12px 0;color:#335574;font-weight:700;font-size:13px}
+.loyalty-cashier-rule{margin:14px 0;padding:12px;border-radius:10px;background:#eef6fc;color:#245a86;font-size:12px;line-height:1.6}
+@media(max-width:860px){
+  .loyalty-hero{grid-template-columns:1fr}
+  .loyalty-member-card{max-width:360px;width:100%;margin:0 auto}
+  .loyalty-reward-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .loyalty-admin-layout{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  .loyalty-hero{padding:21px;border-radius:16px}
+  .loyalty-how{padding:18px}
+  .loyalty-how-grid{grid-template-columns:1fr;gap:10px}
+  .loyalty-reward-grid,.loyalty-voucher-grid{grid-template-columns:1fr}
+  .loyalty-voucher-card{grid-template-columns:86px minmax(0,1fr);gap:10px}
+  .loyalty-status{grid-column:2;justify-self:start}
+  .loyalty-section-heading{align-items:start;flex-direction:column}
+  .loyalty-admin-layout{gap:13px}
+  .loyalty-camera-panel,.loyalty-cashier-panel{padding:17px}
+}
