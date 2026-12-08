@@ -63,7 +63,7 @@ public class OrderRepository {
     }
 
     public long insertOrder(long customerId, Long accountId, String code, CheckoutForm f,
-                            long total, String paymentMethod) {
+                            long subtotal, long total, String paymentMethod) {
         String paymentStatus;
         if ("COD".equals(paymentMethod)) paymentStatus = "CHUA_THANH_TOAN";
         else if ("CHUYEN_KHOAN".equals(paymentMethod)) paymentStatus = "CHO_KIEM_TRA";
@@ -76,7 +76,7 @@ public class OrderRepository {
             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)";
         return generated(
             sql, code, customerId, accountId, f.getFullName().trim(), f.getPhone().trim(),
-            f.getAddress().trim(), f.getNote(), total, 0, total,
+            f.getAddress().trim(), f.getNote(), subtotal, 0, total,
             paymentMethod, "CHO_XAC_NHAN", paymentStatus
         );
     }
@@ -96,6 +96,13 @@ public class OrderRepository {
             "WHERE san_pham_id=? AND so_luong_ton>=? AND trang_thai=1",
             amount, productId, amount
         ) == 1;
+    }
+
+    public java.util.Optional<Long> accountIdForOrder(long orderId) {
+        return jdbc.query(
+            "SELECT tai_khoan_id FROM don_hang WHERE don_hang_id=? AND tai_khoan_id IS NOT NULL",
+            (rs, row) -> rs.getLong(1), orderId
+        ).stream().findFirst();
     }
 
     public List<ShopOrder> findByAccount(long accountId) {
