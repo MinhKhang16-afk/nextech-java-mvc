@@ -12,7 +12,7 @@
       <p>Tích điểm từ đơn hàng online và giao dịch tại cửa hàng. Dùng điểm để đổi voucher giảm giá cho lần mua tiếp theo.</p>
       <div class="loyalty-points-number" th:text="${#numbers.formatInteger(wallet.points(),3,'POINT')}">0</div>
       <span class="loyalty-points-label">ĐIỂM THƯỞNG HIỆN CÓ</span>
-      <div class="loyalty-rule">1.000₫ chi tiêu hợp lệ = 1 điểm · Đơn online cộng điểm khi giao thành công</div>
+      <div class="loyalty-rule">Điểm cơ bản: 1.000₫ = 1 điểm · Gold ×1,2 · Diamond ×1,5</div>
     </div>
     <div class="loyalty-member-card">
       <div class="loyalty-card-top"><span>NEXTECH</span><span>MEMBER CARD</span></div>
@@ -22,23 +22,97 @@
     </div>
   </section>
 
+  <section class="loyalty-tier-panel panel">
+    <div class="loyalty-tier-main">
+      <div class="loyalty-tier-title">
+        <span class="loyalty-tier-icon">★</span>
+        <div>
+          <span class="eyebrow">MEMBERSHIP LEVEL</span>
+          <h2>Hạng thành viên <span th:text="${tierStatus.displayName()}">Silver</span></h2>
+        </div>
+      </div>
+      <span class="loyalty-tier-badge" th:classappend="${'tier-' + tierStatus.code().toLowerCase()}"
+            th:text="${tierStatus.displayName()}">Silver</span>
+      <p class="loyalty-tier-spend">
+        Chi tiêu hợp lệ 365 ngày gần nhất:
+        <strong th:text="${#numbers.formatInteger(tierStatus.annualSpend(),3,'POINT') + '₫'}">0₫</strong>
+      </p>
+      <div class="loyalty-tier-progress" th:if="${tierStatus.nextTierName() != null}">
+        <div class="loyalty-tier-progress-label">
+          <span th:text="${'Tiến độ lên hạng ' + tierStatus.nextTierName()}">Tiến độ</span>
+          <strong th:text="${tierStatus.progressPercent() + '%'}">0%</strong>
+        </div>
+        <div class="loyalty-progress-track">
+          <span th:style="${'width:' + tierStatus.progressPercent() + '%'}"></span>
+        </div>
+        <small th:text="${'Chi thêm ' + #numbers.formatInteger(tierStatus.spendRemaining(),3,'POINT') + '₫ để lên hạng ' + tierStatus.nextTierName()}">Còn thiếu</small>
+      </div>
+      <div class="loyalty-tier-progress" th:if="${tierStatus.nextTierName() == null}">
+        <strong>Đã đạt hạng cao nhất Diamond</strong>
+        <small>Bạn đang nhận mức tích điểm cao nhất của NEXTECH.</small>
+      </div>
+    </div>
+    <div class="loyalty-tier-benefits">
+      <div><b th:text="${'×' + #numbers.formatDecimal(tierStatus.pointsMultiplierPercent() / 100.0,1,2)}">×1,00</b><span>Hệ số tích điểm hiện tại</span></div>
+      <div><b>365 ngày</b><span>Chu kỳ xét hạng cuốn chiếu</span></div>
+      <p>Hạng mới được tính từ doanh số hợp lệ trong 365 ngày gần nhất. Ưu đãi tích điểm mới áp dụng cho giao dịch tiếp theo sau khi đạt hạng.</p>
+    </div>
+  </section>
+
+  <section class="loyalty-birthday-notice" th:if="${birthdayVoucherGranted}">
+    <span class="birthday-gift-icon">🎁</span>
+    <div><strong>Chúc mừng sinh nhật!</strong><p>Voucher sinh nhật theo hạng thành viên vừa được thêm vào Ví voucher của bạn. Voucher có thời hạn 30 ngày.</p></div>
+  </section>
+  <section class="loyalty-birthday-notice birthday-profile-notice" th:if="${birthdayMissing}">
+    <span class="birthday-gift-icon">🎂</span>
+    <div><strong>Thêm ngày sinh để nhận ưu đãi sinh nhật</strong><p>NEXTECH cần ngày sinh trong hồ sơ để gửi voucher sinh nhật. Bạn có thể cập nhật trong thông tin tài khoản.</p><a class="link" th:href="@{/tai-khoan}">Cập nhật ngày sinh →</a></div>
+  </section>
+
+  <section class="loyalty-how panel">
+    <h2>Quyền lợi từng hạng thành viên</h2>
+    <div class="loyalty-tier-grid">
+      <article class="loyalty-tier-option tier-silver">
+        <span class="loyalty-tier-badge tier-silver">SILVER</span>
+        <h3>Thành viên Silver</h3>
+        <b>0 – dưới 10 triệu₫</b>
+        <p>1,0 điểm cho mỗi 1.000₫ chi tiêu hợp lệ. Có thể đổi các voucher cơ bản.</p>
+        <small>Voucher sinh nhật: giảm 20.000₫ cho đơn từ 299.000₫</small>
+      </article>
+      <article class="loyalty-tier-option tier-gold">
+        <span class="loyalty-tier-badge tier-gold">GOLD</span>
+        <h3>Thành viên Gold</h3>
+        <b>Từ 10 triệu₫</b>
+        <p>Hệ số tích điểm ×1,2. Mở khóa voucher Gold riêng và ưu đãi sinh nhật cao hơn.</p>
+        <small>Voucher sinh nhật: giảm 50.000₫ cho đơn từ 699.000₫</small>
+      </article>
+      <article class="loyalty-tier-option tier-diamond">
+        <span class="loyalty-tier-badge tier-diamond">DIAMOND</span>
+        <h3>Thành viên Diamond</h3>
+        <b>Từ 30 triệu₫</b>
+        <p>Hệ số tích điểm ×1,5. Mở khóa voucher Diamond riêng và quyền lợi sinh nhật cao nhất.</p>
+        <small>Voucher sinh nhật: giảm 100.000₫ cho đơn từ 1.200.000₫</small>
+      </article>
+    </div>
+    <p class="note">Chi tiêu được tính trên đơn hàng online đã hoàn tất và hóa đơn tại cửa hàng đã tích điểm. Đơn hủy và đơn chưa hoàn tất không được tính.</p>
+  </section>
+
   <section class="loyalty-how panel">
     <h2>Cách tích điểm</h2>
     <div class="loyalty-how-grid">
       <div><span>01</span><b>Mua hàng tại cửa hàng</b><p>Mở QR thành viên ở trên và đưa nhân viên quét. Nhân viên nhập mã hóa đơn để ghi nhận điểm.</p></div>
       <div><span>02</span><b>Mua hàng online</b><p>Đăng nhập khi đặt hàng. Điểm được cộng tự động khi đơn hàng chuyển sang trạng thái Hoàn tất.</p></div>
-      <div><span>03</span><b>Đổi voucher</b><p>Dùng điểm đổi voucher, sau đó chọn mã voucher ở trang thanh toán.</p></div>
+      <div><span>03</span><b>Đổi voucher</b><p>Dùng điểm đổi voucher theo hạng thành viên, sau đó chọn mã voucher ở trang thanh toán.</p></div>
     </div>
   </section>
 
   <section class="loyalty-section">
     <div class="loyalty-section-heading">
-      <div><span class="eyebrow">REWARDS STORE</span><h2>Đổi điểm lấy voucher</h2></div>
+      <div><span class="eyebrow">REWARDS STORE</span><h2>Ưu đãi đổi bằng điểm</h2></div>
       <span class="loyalty-balance-pill" th:text="${#numbers.formatInteger(wallet.points(),3,'POINT') + ' điểm'}">0 điểm</span>
     </div>
     <div class="loyalty-reward-grid">
       <article class="loyalty-reward-card" th:each="reward : ${rewards}">
-        <div class="loyalty-reward-ribbon">NEXTECH REWARDS</div>
+        <div class="loyalty-reward-ribbon" th:text="${'TỪ HẠNG ' + reward.minimumTierCode()}">NEXTECH REWARDS</div>
         <strong class="loyalty-reward-value" th:text="${#numbers.formatInteger(reward.discountAmount(),3,'POINT') + '₫'}">10.000₫</strong>
         <h3 th:text="${reward.title()}">Voucher</h3>
         <p th:text="${reward.description()}">Điều kiện voucher</p>
@@ -52,6 +126,7 @@
           <button class="btn btn-orange block" type="submit" th:disabled="${wallet.points() < reward.pointsCost()}">Đổi voucher</button>
         </form>
       </article>
+      <p class="note" th:if="${rewards.isEmpty()}">Chưa có ưu đãi dành cho hạng thành viên này.</p>
     </div>
   </section>
 
@@ -68,7 +143,7 @@
         </div>
         <span class="loyalty-status" th:text="${voucher.available() ? 'SẴN SÀNG' : (voucher.usedAt() != null ? 'ĐÃ SỬ DỤNG' : 'HẾT HẠN')}">SẴN SÀNG</span>
       </article>
-      <p class="note" th:if="${vouchers.isEmpty()}">Bạn chưa đổi voucher nào. Hãy chọn một ưu đãi ở phía trên để bắt đầu.</p>
+      <p class="note" th:if="${vouchers.isEmpty()}">Bạn chưa có voucher nào. Hãy đổi điểm hoặc cập nhật ngày sinh để nhận ưu đãi sinh nhật.</p>
     </div>
   </section>
 
@@ -82,7 +157,8 @@
             <td th:text="${#temporals.format(tx.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</td>
             <td th:text="${tx.description()}">Tích điểm</td>
             <td th:text="${tx.invoiceCode() != null ? tx.invoiceCode() : (tx.orderId() != null ? 'Đơn #' + tx.orderId() : '—')}">—</td>
-            <td th:class="${tx.points() >= 0 ? 'loyalty-points-positive' : 'loyalty-points-negative'}" th:text="${(tx.points() > 0 ? '+' : '') + #numbers.formatInteger(tx.points(),3,'POINT')}">+0</td>
+            <td th:class="${tx.points() > 0 ? 'loyalty-points-positive' : (tx.points() < 0 ? 'loyalty-points-negative' : '')}"
+                th:text="${(tx.points() > 0 ? '+' : '') + #numbers.formatInteger(tx.points(),3,'POINT')}">+0</td>
           </tr>
           <tr th:if="${transactions.isEmpty()}"><td colspan="4">Chưa có giao dịch điểm thưởng. Điểm sẽ xuất hiện sau giao dịch hợp lệ.</td></tr>
         </tbody>
