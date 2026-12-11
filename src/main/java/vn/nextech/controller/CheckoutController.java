@@ -199,6 +199,10 @@ public class CheckoutController {
             flash.addFlashAttribute("orderSubtotal", receipt.subtotal());
             flash.addFlashAttribute("orderDiscount", receipt.discount());
             flash.addFlashAttribute("appliedVoucherCode", receipt.voucherCode());
+            String promotionCode = form.getPromotionCode() == null
+                ? "" : form.getPromotionCode().trim().toUpperCase(java.util.Locale.ROOT);
+            flash.addFlashAttribute("appliedPromotionCode",
+                promotionCode.isBlank() ? null : promotionCode);
 
             flash.addFlashAttribute(
                 "paymentMethod",
