@@ -77,21 +77,13 @@ public class AIAnalyticsService {
             throw new IllegalStateException("Không thể chuẩn bị dữ liệu báo cáo AI.");
         }
 
+        final String report;
         try {
-            String report = chatClient.prompt()
+            report = chatClient.prompt()
                 .system(SYSTEM_INSTRUCTION)
                 .user(prompt)
                 .call()
                 .content();
-
-            if (report == null || report.isBlank()) {
-                throw new IllegalStateException(
-                    "Gemini không trả về nội dung báo cáo. Vui lòng thử lại."
-                );
-            }
-            return report.trim();
-        } catch (IllegalStateException ex) {
-            throw ex;
         } catch (Exception ex) {
             Throwable root = ex;
             while (root.getCause() != null && root.getCause() != root) {
@@ -127,5 +119,12 @@ public class AIAnalyticsService {
                 "Không thể tạo báo cáo Gemini lúc này. Hãy kiểm tra log của dịch vụ web."
             );
         }
+
+        if (report == null || report.isBlank()) {
+            throw new IllegalStateException(
+                "Gemini không trả về nội dung báo cáo. Vui lòng thử lại."
+            );
+        }
+        return report.trim();
     }
 }
