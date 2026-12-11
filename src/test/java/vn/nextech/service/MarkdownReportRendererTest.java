@@ -1,7 +1,9 @@
 package vn.nextech.service;
 
 import org.junit.jupiter.api.Test;
+import org.jsoup.Jsoup;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,9 +22,10 @@ class MarkdownReportRendererTest {
 
         String html = renderer.render(markdown);
 
-        assertTrue(html.contains("<table>"));
-        assertTrue(html.contains("<th>Chỉ tiêu</th>"));
-        assertTrue(html.contains("<td>150.000.000 VND</td>"));
+        var document = Jsoup.parseBodyFragment(html);
+        assertEquals(1, document.select("table").size());
+        assertEquals("Chỉ tiêu", document.selectFirst("table thead th").text());
+        assertEquals("150.000.000 VND", document.selectFirst("table tbody td").text());
     }
 
     @Test
