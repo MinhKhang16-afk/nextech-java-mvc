@@ -25,7 +25,7 @@ class MarkdownReportRendererTest {
         var document = Jsoup.parseBodyFragment(html);
         assertEquals(1, document.select("table").size());
         assertEquals("Chỉ tiêu", document.selectFirst("table thead th").text());
-        assertEquals("150.000.000 VND", document.selectFirst("table tbody td").text());
+        assertEquals("150.000.000 VND", document.select("table tbody td").get(1).text());
     }
 
     @Test
