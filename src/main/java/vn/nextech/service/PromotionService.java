@@ -10,6 +10,7 @@ import vn.nextech.model.PromotionDiscount;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -100,7 +101,7 @@ public class PromotionService {
             ), code);
         PromotionCampaign campaign = campaigns.stream().findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Mã khuyến mãi không tồn tại."));
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         if (!campaign.active() || now.isBefore(campaign.startsAt()) || now.isAfter(campaign.endsAt()))
             throw new IllegalArgumentException("Mã khuyến mãi chưa đến thời gian áp dụng hoặc đã hết hạn.");
         if (campaign.usageLimit() != null && campaign.usedCount() >= campaign.usageLimit())
