@@ -12,24 +12,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.nextech.model.ProductForm;
-import vn.nextech.repository.AdminAnalyticsRepository;
+import vn.nextech.model.AdminDashboardStatistics;
 import vn.nextech.model.RevenueAiSnapshot;
-import vn.nextech.service.AdminAiReportService;
+import vn.nextech.service.AIAnalyticsService;
+import vn.nextech.service.StatisticsService;
 import vn.nextech.repository.OrderRepository;
 import vn.nextech.repository.ShopRepository;
 import vn.nextech.service.ImageService;
 import vn.nextech.service.OrderService;
 
 import java.io.IOException;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.DateTimeException;
-import java.time.format.DateTimeFormatter;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -42,18 +38,18 @@ public class AdminController {
     private final OrderService orderService;
     private final ShopRepository products;
     private final ImageService images;
-    private final AdminAnalyticsRepository analytics;
-    private final AdminAiReportService aiReports;
+    private final StatisticsService statistics;
+    private final AIAnalyticsService aiReports;
 
     public AdminController(OrderRepository orders, OrderService orderService,
                            ShopRepository products, ImageService images,
-                           AdminAnalyticsRepository analytics,
-                           AdminAiReportService aiReports) {
+                           StatisticsService statistics,
+                           AIAnalyticsService aiReports) {
         this.orders = orders;
         this.orderService = orderService;
         this.products = products;
         this.images = images;
-        this.analytics = analytics;
+        this.statistics = statistics;
         this.aiReports = aiReports;
     }
 
@@ -74,52 +70,36 @@ public class AdminController {
             if (!categoryExists) categoryId = null;
         }
 
-        LocalDate start = switch (period) {
-            case "DAY" -> date;
-            case "WEEK" -> date.with(DayOfWeek.MONDAY);
-            case "YEAR" -> date.withDayOfYear(1);
-            default -> date.withDayOfMonth(1);
-        };
-        LocalDate end = switch (period) {
-            case "DAY" -> start.plusDays(1);
-            case "WEEK" -> start.plusWeeks(1);
-            case "YEAR" -> start.plusYears(1);
-            default -> start.plusMonths(1);
-        };
-
-        LocalDateTime from = start.atStartOfDay();
-        LocalDateTime to = end.atStartOfDay();
+        AdminDashboardStatistics stats = statistics.dashboard(period, date, categoryId);
 
         m.addAttribute("period", period);
         m.addAttribute("filterDate", date);
         m.addAttribute("categoryId", categoryId);
         m.addAttribute("categories", products.categories());
-        m.addAttribute("rangeStart", start);
-        m.addAttribute("rangeEnd", end.minusDays(1));
+        m.addAttribute("rangeStart", stats.rangeStart());
+        m.addAttribute("rangeEnd", stats.rangeEnd());
 
-        m.addAttribute("revenue", analytics.revenue(from, to, categoryId));
-        m.addAttribute("orderCount", analytics.totalOrders(from, to, categoryId));
-        m.addAttribute("waitingOrders", analytics.ordersByStatus(from, to, categoryId, "CHO_XAC_NHAN"));
-        m.addAttribute("confirmedOrders", analytics.ordersByStatus(from, to, categoryId, "DA_XAC_NHAN"));
-        m.addAttribute("shippingOrders", analytics.ordersByStatus(from, to, categoryId, "DANG_GIAO"));
-        m.addAttribute("completedOrders", analytics.ordersByStatus(from, to, categoryId, "HOAN_TAT"));
-        m.addAttribute("cancelledOrders", analytics.ordersByStatus(from, to, categoryId, "DA_HUY"));
+        m.addAttribute("revenue", stats.revenue());
+        m.addAttribute("orderCount", stats.orderCount());
+        m.addAttribute("waitingOrders", stats.waitingOrders());
+        m.addAttribute("confirmedOrders", stats.confirmedOrders());
+        m.addAttribute("shippingOrders", stats.shippingOrders());
+        m.addAttribute("completedOrders", stats.completedOrders());
+        m.addAttribute("cancelledOrders", stats.cancelledOrders());
 
-        m.addAttribute("customerCount", analytics.totalCustomers());
-        m.addAttribute("customerAccountCount", analytics.customerAccounts());
-        m.addAttribute("newCustomers", analytics.newCustomers(
-            date.withDayOfMonth(1), date.withDayOfMonth(1).plusMonths(1)
-        ));
-        m.addAttribute("birthdays", analytics.birthdaysInMonth(date.getMonthValue()));
+        m.addAttribute("customerCount", stats.customerCount());
+        m.addAttribute("customerAccountCount", stats.customerAccountCount());
+        m.addAttribute("newCustomers", stats.newCustomers());
+        m.addAttribute("birthdays", stats.birthdays());
 
-        m.addAttribute("productCount", analytics.activeProducts(categoryId));
-        m.addAttribute("sellingProductCount", analytics.sellingProducts(categoryId));
-        m.addAttribute("lowStockCount", analytics.lowStockProducts(categoryId));
-        m.addAttribute("outOfStockCount", analytics.outOfStockProducts(categoryId));
+        m.addAttribute("productCount", stats.productCount());
+        m.addAttribute("sellingProductCount", stats.sellingProductCount());
+        m.addAttribute("lowStockCount", stats.lowStockCount());
+        m.addAttribute("outOfStockCount", stats.outOfStockCount());
 
-        m.addAttribute("revenueChart", analytics.revenueChart(period, from, to, categoryId));
-        m.addAttribute("topProducts", analytics.bestSellingProducts(from, to, categoryId));
-        m.addAttribute("topCustomers", analytics.topCustomers(from, to, categoryId));
+        m.addAttribute("revenueChart", stats.revenueChart());
+        m.addAttribute("topProducts", stats.topProducts());
+        m.addAttribute("topCustomers", stats.topCustomers());
         m.addAttribute("orders", orders.all().stream().limit(10).toList());
         m.addAttribute("aiEnabled", aiReports.isEnabled());
 
@@ -151,30 +131,6 @@ public class AdminController {
             if (!exists) categoryId = null;
         }
 
-        LocalDate start = switch (period) {
-            case "DAY" -> date;
-            case "WEEK" -> date.with(DayOfWeek.MONDAY);
-            case "YEAR" -> date.withDayOfYear(1);
-            default -> date.withDayOfMonth(1);
-        };
-        LocalDate end = switch (period) {
-            case "DAY" -> start.plusDays(1);
-            case "WEEK" -> start.plusWeeks(1);
-            case "YEAR" -> start.plusYears(1);
-            default -> start.plusMonths(1);
-        };
-        LocalDate previousStart = switch (period) {
-            case "DAY" -> start.minusDays(1);
-            case "WEEK" -> start.minusWeeks(1);
-            case "YEAR" -> start.minusYears(1);
-            default -> start.minusMonths(1);
-        };
-
-        LocalDateTime from = start.atStartOfDay();
-        LocalDateTime to = end.atStartOfDay();
-        LocalDateTime previousFrom = previousStart.atStartOfDay();
-        LocalDateTime previousTo = start.atStartOfDay();
-
         String categoryLabel = "Tất cả danh mục";
         if (categoryId != null) {
             for (var category : products.categories()) {
@@ -185,53 +141,9 @@ public class AdminController {
             }
         }
 
-        long currentRevenue = analytics.revenue(from, to, categoryId);
-        long previousRevenue = analytics.revenue(previousFrom, previousTo, categoryId);
-        long currentOrders = analytics.totalOrders(from, to, categoryId);
-        long previousOrders = analytics.totalOrders(previousFrom, previousTo, categoryId);
-        long currentCompleted = analytics.ordersByStatus(from, to, categoryId, "HOAN_TAT");
-        long previousCompleted = analytics.ordersByStatus(previousFrom, previousTo, categoryId, "HOAN_TAT");
-
-        List<Map<String, Object>> currentProducts = analytics.bestSellingProducts(from, to, categoryId)
-            .stream().map(p -> {
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("name", p.name());
-                item.put("category", p.category());
-                item.put("quantity", p.quantity());
-                item.put("completedRevenueVnd", p.revenue());
-                return item;
-            }).toList();
-        List<Map<String, Object>> previousProducts = analytics.bestSellingProducts(previousFrom, previousTo, categoryId)
-            .stream().map(p -> {
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("name", p.name());
-                item.put("category", p.category());
-                item.put("quantity", p.quantity());
-                item.put("completedRevenueVnd", p.revenue());
-                return item;
-            }).toList();
-
-        String periodLabel = switch (period) {
-            case "DAY" -> "Ngày " + start.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            case "WEEK" -> "Tuần " + start.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                + " – " + end.minusDays(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            case "YEAR" -> "Năm " + start.getYear();
-            default -> "Tháng " + start.format(DateTimeFormatter.ofPattern("MM/yyyy"));
-        };
-
-        RevenueAiSnapshot snapshot = new RevenueAiSnapshot(
-            periodLabel, categoryLabel,
-            currentRevenue, previousRevenue,
-            currentOrders, previousOrders,
-            currentCompleted, previousCompleted,
-            analytics.ordersByStatus(from, to, categoryId, "CHO_XAC_NHAN"),
-            analytics.ordersByStatus(from, to, categoryId, "DANG_GIAO"),
-            analytics.ordersByStatus(from, to, categoryId, "DA_HUY"),
-            analytics.activeProducts(categoryId),
-            analytics.lowStockProducts(categoryId),
-            analytics.outOfStockProducts(categoryId),
-            currentProducts, previousProducts
-        );
+        RevenueAiSnapshot snapshot =
+            statistics.revenueAiSnapshot(period, date, categoryId, categoryLabel);
+        String periodLabel = snapshot.periodLabel();
 
         try {
             model.addAttribute("report", aiReports.generateRevenueReport(snapshot));

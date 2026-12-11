@@ -26,8 +26,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 25
-    # web uses network_mode: "service:db", so DNS must be configured here.
-    # Codespaces host uses Azure-provided DNS; Docker containers must use the same resolver.
+    # web shares db's network namespace; configure DNS on this service.
     dns:
       - 168.63.129.16
       - 8.8.8.8
@@ -48,7 +47,8 @@ services:
       SHOP_UPLOAD_DIR: /data/uploads
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
-      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com}
+      # Activate Spring AI's Google GenAI auto-configuration only when an API key exists.
+      SPRING_AI_MODEL_CHAT: ${GEMINI_API_KEY:+google-genai}
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
