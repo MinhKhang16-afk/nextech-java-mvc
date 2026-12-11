@@ -19,6 +19,7 @@ import vn.nextech.service.StatisticsService;
 import vn.nextech.repository.OrderRepository;
 import vn.nextech.repository.ShopRepository;
 import vn.nextech.service.ImageService;
+import vn.nextech.service.MarkdownReportRenderer;
 import vn.nextech.service.OrderService;
 
 import java.io.IOException;
@@ -40,17 +41,20 @@ public class AdminController {
     private final ImageService images;
     private final StatisticsService statistics;
     private final AIAnalyticsService aiReports;
+    private final MarkdownReportRenderer markdownReportRenderer;
 
     public AdminController(OrderRepository orders, OrderService orderService,
                            ShopRepository products, ImageService images,
                            StatisticsService statistics,
-                           AIAnalyticsService aiReports) {
+                           AIAnalyticsService aiReports,
+                           MarkdownReportRenderer markdownReportRenderer) {
         this.orders = orders;
         this.orderService = orderService;
         this.products = products;
         this.images = images;
         this.statistics = statistics;
         this.aiReports = aiReports;
+        this.markdownReportRenderer = markdownReportRenderer;
     }
 
     @GetMapping({"", "/"})
@@ -146,7 +150,8 @@ public class AdminController {
         String periodLabel = snapshot.periodLabel();
 
         try {
-            model.addAttribute("report", aiReports.generateRevenueReport(snapshot));
+            String reportMarkdown = aiReports.generateRevenueReport(snapshot);
+            model.addAttribute("reportHtml", markdownReportRenderer.render(reportMarkdown));
             model.addAttribute("periodLabel", periodLabel);
             model.addAttribute("categoryLabel", categoryLabel);
             model.addAttribute("modelName", aiReports.model());

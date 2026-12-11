@@ -22,7 +22,7 @@
     </div>
     <div class="report-model">
       <span>Model</span>
-      <strong th:text="${modelName}">gpt-6.2-sol</strong>
+      <strong th:text="${modelName}">gemini-3.1-flash-lite</strong>
       <small th:text="${#temporals.format(generatedAt,'dd/MM/yyyy HH:mm')}">27/11/2026</small>
     </div>
   </section>
@@ -32,7 +32,7 @@
       <div><h2>Nhận xét và đề xuất</h2><p class="muted">Nội dung do AI tạo từ số liệu tổng hợp.</p></div>
       <span class="badge">AI-generated</span>
     </div>
-    <article class="report-text" th:text="${report}">Báo cáo hiển thị tại đây.</article>
+    <article class="report-text" th:utext="${reportHtml}">Báo cáo hiển thị tại đây.</article>
   </section>
 
   <section class="panel report-note">
