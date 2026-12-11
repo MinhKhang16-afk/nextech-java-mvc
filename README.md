@@ -296,3 +296,36 @@ docker compose up -d --build web
 ```
 
 Không chạy lặp lại migration trên nếu nó đã tạo bảng thành công. Không dùng `docker compose down -v` để ép chạy migration vì lệnh đó xóa volume database và ảnh upload.
+
+
+## 12. Khuyến mãi, đổi trả và nhật ký kho
+
+Bản bổ sung này thêm các luồng nội bộ sau:
+
+- Admin tạo mã khuyến mãi tại `/quan-tri/khuyen-mai`: giảm tiền cố định hoặc phần trăm có mức giảm tối đa, giá trị đơn tối thiểu, thời gian hiệu lực, giới hạn lượt dùng và giới hạn mỗi thành viên.
+- Mã chiến dịch được nhập tại checkout khi khách đăng nhập. Một đơn chỉ sử dụng **một** ưu đãi: voucher đổi từ điểm thành viên hoặc mã chiến dịch; không cộng dồn. Việc khóa chiến dịch và ghi lượt dùng nằm trong transaction cùng đơn hàng để hạn chế vượt quota.
+- Khách hàng có thể gửi yêu cầu đổi/trả hoặc bảo hành cho sản phẩm của đơn đã hoàn tất. Admin duyệt/từ chối, xác nhận đã nhận hàng, sau đó ghi nhận hoàn tiền hoặc đổi hàng.
+- Hoàn tiền ở phiên bản này là **quy trình ghi nhận thủ công**. Admin chỉ đánh dấu hoàn tiền sau khi đã xử lý qua ngân hàng/cổng thanh toán bên ngoài; hệ thống chưa tự chuyển tiền.
+- Khi Admin xác nhận hàng trả đã nhận, có lựa chọn nhập lại kho sau khi kiểm tra tình trạng sản phẩm. Không tự nhập lại tồn kho ngay khi khách gửi yêu cầu.
+- Nhật ký kho tại `/quan-tri/kho/lich-su` tự ghi nhận mỗi lần số lượng tồn thay đổi, gồm tồn trước, tồn sau và số lượng nhập/xuất. Nhật ký bắt đầu ghi từ khi migration được cài; không tạo lại lịch sử cho các thay đổi tồn kho cũ.
+
+### Nâng cấp database hiện có
+
+Sao lưu MySQL trước khi chạy migration mới:
+
+```bash
+mkdir -p /workspaces/nextech-backups
+backup="/workspaces/nextech-backups/nextech_before_commerce_ops_$(date +%Y%m%d_%H%M%S).sql"
+docker compose exec -T db sh -lc 'exec mysqldump --no-tablespaces --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' > "$backup"
+ls -lh "$backup"
+
+docker compose exec -T db sh -lc 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" nextech_shop' < sql/upgrade_commerce_operations.sql
+docker compose up -d --build web
+```
+
+Chỉ chạy migration một lần trên volume hiện có. Với volume MySQL mới, Docker Compose tự chạy migration sau schema, tài khoản, đơn hàng và các migration đang có. Không dùng `docker compose down -v`: lệnh này xóa dữ liệu database và ảnh tải lên.
+
+### Các tích hợp vẫn cần đối tác
+
+- Webhook thanh toán tự động cần tài khoản nhà cung cấp, cơ chế ký/xác thực callback, tài liệu API và thông tin môi trường thử nghiệm. VietQR hiện tại vẫn yêu cầu Admin đối soát.
+- Kết nối hãng vận chuyển, phí vận chuyển và tracking trực tiếp cần API key/tài khoản đối tác. Trạng thái vận chuyển hiện là trạng thái do cửa hàng cập nhật, chưa phải GPS hay đồng bộ hãng giao hàng.

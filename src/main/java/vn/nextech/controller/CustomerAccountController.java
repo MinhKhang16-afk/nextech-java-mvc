@@ -25,6 +25,7 @@ import vn.nextech.model.CustomerProfileForm;
 import vn.nextech.model.ChangePasswordForm;
 import vn.nextech.service.OrderService;
 import vn.nextech.service.ProductReviewService;
+import vn.nextech.service.ReturnRequestService;
 
 import java.util.Objects;
 
@@ -35,15 +36,18 @@ public class CustomerAccountController {
     private final ImageService images;
     private final OrderService orderService;
     private final ProductReviewService productReviews;
+    private final ReturnRequestService returnRequests;
 
     public CustomerAccountController(CustomerAccountService customers,
                                      OrderRepository orders, ImageService images,
-                                     OrderService orderService, ProductReviewService productReviews) {
+                                     OrderService orderService, ProductReviewService productReviews,
+                                     ReturnRequestService returnRequests) {
         this.customers = customers;
         this.orders = orders;
         this.images = images;
         this.orderService = orderService;
         this.productReviews = productReviews;
+        this.returnRequests = returnRequests;
     }
 
     @GetMapping("/tai-khoan/dang-ky")
@@ -192,6 +196,7 @@ public class CustomerAccountController {
         model.addAttribute("lines", orders.lines(id));
         model.addAttribute("history", orders.statusHistory(id));
         model.addAttribute("reviewedProductIds", productReviews.reviewedProductIds(id, account.id()));
+        model.addAttribute("returnRequests", returnRequests.byOrder(id, account.id()));
         return "customer/order-detail";
     }
 

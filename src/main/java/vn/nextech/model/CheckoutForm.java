@@ -26,6 +26,9 @@ public class CheckoutForm {
     @Size(max=40, message="Mã voucher tối đa 40 ký tự")
     private String voucherCode;
 
+    @Size(max=40, message="Mã khuyến mãi tối đa 40 ký tự")
+    private String promotionCode;
+
     // COD hoặc CHUYEN_KHOAN
     private String paymentMethod = "COD";
 
@@ -49,6 +52,9 @@ public class CheckoutForm {
 
     public String getVoucherCode(){return voucherCode;}
     public void setVoucherCode(String v){voucherCode=v;}
+
+    public String getPromotionCode(){return promotionCode;}
+    public void setPromotionCode(String v){promotionCode=v;}
 
     public String getPaymentMethod(){return paymentMethod;}
     public void setPaymentMethod(String v){paymentMethod=v;}

@@ -11,6 +11,7 @@ import vn.nextech.model.OrderReceipt;
 import vn.nextech.model.Product;
 import vn.nextech.repository.OrderRepository;
 import vn.nextech.repository.ShopRepository;
+import vn.nextech.model.PromotionDiscount;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -25,22 +26,27 @@ public class OrderService {
     private final OrderRepository orders;
     private final ShopRepository products;
     private final LoyaltyService loyalty;
+    private final PromotionService promotions;
 
     @Autowired
     public OrderService(
             OrderRepository orders,
             ShopRepository products,
-            LoyaltyService loyalty) {
+            LoyaltyService loyalty,
+            PromotionService promotions) {
         this.orders = orders;
         this.products = products;
         this.loyalty = loyalty;
+        this.promotions = promotions;
     }
 
-    // Backward-compatible constructor for existing unit tests and simple service fixtures.
+    // Backward-compatible constructors for existing unit tests and service fixtures.
+    public OrderService(OrderRepository orders, ShopRepository products, LoyaltyService loyalty) {
+        this(orders, products, loyalty, null);
+    }
+
     public OrderService(OrderRepository orders, ShopRepository products) {
-        this.orders = orders;
-        this.products = products;
-        this.loyalty = null;
+        this(orders, products, null, null);
     }
 
     // Tạo đơn hàng
@@ -105,8 +111,21 @@ public class OrderService {
         }
 
         String voucherCode = form.getVoucherCode() == null ? "" : form.getVoucherCode().trim();
-        long discount = voucherCode.isBlank() ? 0
+        String promotionCode = form.getPromotionCode() == null ? "" : form.getPromotionCode().trim();
+        if (!voucherCode.isBlank() && !promotionCode.isBlank()) {
+            throw new IllegalArgumentException("Mỗi đơn hàng chỉ được sử dụng một voucher hoặc một mã khuyến mãi.");
+        }
+        long voucherDiscount = voucherCode.isBlank() ? 0
             : loyalty.discountForVoucher(accountId == null ? 0 : accountId, voucherCode, subtotal);
+        PromotionDiscount campaignDiscount = null;
+        if (!promotionCode.isBlank()) {
+            if (promotions == null) {
+                throw new IllegalArgumentException("Chức năng mã khuyến mãi chưa được khởi tạo.");
+            }
+            campaignDiscount = promotions.quoteAndLock(promotionCode, accountId, subtotal);
+        }
+        long discount = Math.addExact(voucherDiscount,
+            campaignDiscount == null ? 0 : campaignDiscount.amount());
         long total = Math.subtractExact(subtotal, discount);
 
         long customer = orders.insertCustomer(form);
@@ -131,8 +150,11 @@ public class OrderService {
             paymentMethod
         );
         orders.addStatusHistory(order, "CHO_XAC_NHAN", "Đơn hàng đã được tiếp nhận.");
-        if (discount > 0) {
+        if (voucherDiscount > 0) {
             loyalty.consumeVoucher(accountId, voucherCode, order);
+        }
+        if (campaignDiscount != null) {
+            promotions.recordUsage(campaignDiscount, order, accountId);
         }
 
         for (CartItem line : snapshot) {

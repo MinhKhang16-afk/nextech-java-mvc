@@ -45,6 +45,45 @@
   </div>
 
   <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
+    <h2>Yêu cầu đổi trả / bảo hành</h2>
+    <p class="muted">Gửi yêu cầu theo từng sản phẩm trong đơn đã hoàn tất. Cửa hàng sẽ xem xét và cập nhật kết quả trong tài khoản của bạn.</p>
+    <div th:each="line : ${lines}" style="padding:14px 0;border-top:1px solid #eee">
+      <strong th:text="${line.productName()}">Sản phẩm</strong>
+      <form th:action="@{/tai-khoan/don-hang/{id}/doi-tra(id=${order.id()})}" method="post" style="margin-top:10px">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="productId" th:value="${line.productId()}">
+        <div class="form-grid">
+          <label>Số lượng
+            <input class="input" type="number" name="quantity" min="1" th:max="${line.quantity()}" value="1" required>
+          </label>
+          <label>Loại yêu cầu
+            <select class="input" name="requestType" required>
+              <option value="DOI_TRA">Đổi / trả sản phẩm</option>
+              <option value="BAO_HANH">Bảo hành</option>
+            </select>
+          </label>
+        </div>
+        <label>Lý do (ít nhất 10 ký tự)
+          <textarea class="input" name="reason" minlength="10" maxlength="1000" rows="3" required></textarea>
+        </label>
+        <button class="btn btn-outline" type="submit">Gửi yêu cầu cho sản phẩm này</button>
+      </form>
+    </div>
+    <div th:if="${!returnRequests.isEmpty()}" style="margin-top:16px">
+      <h3>Yêu cầu đã gửi</h3>
+      <table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Loại</th><th>Trạng thái</th><th>Phản hồi</th></tr></thead>
+        <tbody><tr th:each="r : ${returnRequests}">
+          <td th:text="${r.productName()}">Sản phẩm</td>
+          <td th:text="${r.quantity()}">1</td>
+          <td th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi trả</td>
+          <td th:text="${r.status()}">CHO_DUYET</td>
+          <td th:text="${r.adminNote() == null ? 'Đang chờ cửa hàng xử lý' : r.adminNote()}">Phản hồi</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
     <h2>Đánh giá sản phẩm đã mua</h2>
     <p class="muted">Chỉ đơn hàng đã hoàn tất mới được gửi đánh giá. Đánh giá sẽ hiển thị sau khi cửa hàng duyệt.</p>
     <div th:each="line : ${lines}" style="padding:16px 0;border-top:1px solid #eee">

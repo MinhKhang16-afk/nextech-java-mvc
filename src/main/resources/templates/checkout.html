@@ -137,6 +137,14 @@
                 <p class="note" th:if="${availableVouchers.isEmpty()}">Bạn chưa có voucher khả dụng. Đổi điểm trong trang Điểm thưởng để nhận ưu đãi.</p>
             </section>
 
+            <section class="loyalty-checkout">
+                <h3>Mã khuyến mãi của NEXTECH</h3>
+                <label for="promotionCode">Nhập mã chiến dịch</label>
+                <input class="input" id="promotionCode" th:field="*{promotionCode}"
+                       maxlength="40" placeholder="Ví dụ: NEXTECH10">
+                <p class="note">Mã chiến dịch chỉ dùng khi đăng nhập thành viên và không cộng dồn với voucher điểm thưởng.</p>
+            </section>
+
             <h3>Phương thức thanh toán</h3>
 
             <div class="payment-method">

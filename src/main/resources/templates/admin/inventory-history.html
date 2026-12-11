@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lịch sử kho | NEXTECH</title><link rel="stylesheet" th:href="@{/assets/css/style.css}"><link rel="stylesheet" th:href="@{/assets/css/admin-records.css}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container section">
+  <span class="eyebrow">NEXTECH ADMIN / INVENTORY</span><h1 class="admin-title">Nhật ký nhập – xuất kho</h1>
+  <div th:replace="~{admin/nav :: adminnav}"></div>
+  <section class="panel">
+    <div class="admin-actions"><div><h2>Lịch sử biến động tồn kho</h2><p class="muted">Tự ghi nhận khi sản phẩm được tạo hoặc số lượng tồn thay đổi. Hiển thị tối đa 300 giao dịch gần nhất.</p></div><a class="btn btn-outline" th:href="@{/quan-tri/san-pham}">Quản lý sản phẩm</a></div>
+    <div class="tablewrap"><table class="records-table">
+      <thead><tr><th>Thời gian</th><th>Mã sản phẩm</th><th>Tên sản phẩm</th><th>Loại biến động</th><th>Số lượng</th><th>Tồn trước</th><th>Tồn sau</th></tr></thead>
+      <tbody>
+        <tr th:each="m : ${movements}">
+          <td th:text="${#temporals.format(m.createdAt(),'dd/MM/yyyy HH:mm:ss')}">01/01/2026</td><td th:text="${m.sku()}">SKU</td><td th:text="${m.productName()}">Sản phẩm</td>
+          <td><span class="badge" th:text="${m.movementType() == 'NHAP' ? 'Nhập kho' : 'Xuất kho'}">Nhập kho</span></td>
+          <td th:text="${m.quantity()}">1</td><td th:text="${m.stockBefore()}">0</td><td th:text="${m.stockAfter()}">1</td>
+        </tr>
+        <tr th:if="${movements.isEmpty()}"><td colspan="7">Chưa có thay đổi tồn kho sau khi cài đặt nhật ký.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <p class="note">Các biến động tồn kho phát sinh trước ngày cài migration không có dữ liệu lịch sử để khôi phục tự động.</p>
+</main><footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

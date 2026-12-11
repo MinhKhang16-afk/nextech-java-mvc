@@ -21,6 +21,7 @@ services:
       - ./sql/upgrade_customer_wishlist.sql:/docker-entrypoint-initdb.d/06-customer-wishlist.sql:ro
       - ./sql/upgrade_admin_analytics.sql:/docker-entrypoint-initdb.d/07-admin-analytics.sql:ro
       - ./sql/upgrade_product_reviews.sql:/docker-entrypoint-initdb.d/08-product-reviews.sql:ro
+      - ./sql/upgrade_commerce_operations.sql:/docker-entrypoint-initdb.d/09-commerce-operations.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
