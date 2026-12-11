@@ -19,6 +19,18 @@
             Đơn hàng của bạn đã được lưu vào hệ thống NexTech.
         </p>
 
+        <div class="loyalty-order-result" th:if="${orderSubtotal != null}">
+            <div><span>Tạm tính</span><strong th:text="${#numbers.formatInteger(orderSubtotal,3,'POINT') + '₫'}">0₫</strong></div>
+            <div th:if="${orderDiscount != null and orderDiscount > 0}">
+                <span>
+                    <span th:if="${appliedPromotionCode != null}">Mã khuyến mãi <b th:text="${appliedPromotionCode}">NEXTECH10</b></span>
+                    <span th:unless="${appliedPromotionCode != null}">Voucher <b th:text="${appliedVoucherCode}">NXV</b></span>
+                </span>
+                <strong class="loyalty-discount" th:text="'-' + ${#numbers.formatInteger(orderDiscount,3,'POINT')} + '₫'">-0₫</strong>
+            </div>
+            <div class="loyalty-order-total"><span>Thành tiền</span><strong th:text="${#numbers.formatInteger(orderTotal,3,'POINT') + '₫'}">0₫</strong></div>
+        </div>
+
         <div class="order-code">
             Mã đơn hàng
 
@@ -86,6 +98,10 @@
 
         </div>
 
+        <p th:if="${paymentMethod == 'COD'}">
+            Nếu bạn đăng nhập tài khoản thành viên, điểm thưởng sẽ được cộng sau khi đơn hàng giao thành công.
+        </p>
+        <a class="btn btn-outline" th:href="@{/tai-khoan/diem-thuong}">Xem điểm thưởng và voucher</a>
         <p>
             Đây là hệ thống demo Java MVC của NexTech.
         </p>

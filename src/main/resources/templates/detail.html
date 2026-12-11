@@ -1,5 +1,39 @@
 <!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Chi tiết sản phẩm')}"></head><body><header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div>
 <div class="container breadcrumb"><a th:href="@{/}">Trang chủ</a> / <a th:href="@{/san-pham}">Sản phẩm</a> / <span th:text="${product.name()}">Chi tiết</span></div>
-<main class="container detail-layout"><div class="detail-photo"><img th:src="${'/' + product.image()}" th:alt="${product.name()}"></div><div class="detail-info"><span class="eyebrow" th:text="${product.categoryName()}">Danh mục</span><h1 th:text="${product.name()}">Sản phẩm</h1><p class="muted" th:text="${'Mã sản phẩm: ' + product.sku()}">Mã</p><p class="detail-description" th:text="${product.description()}">Mô tả</p><strong class="detail-price" th:text="${#numbers.formatInteger(product.price(),3,'POINT') + '₫'}">0₫</strong><p th:class="${product.stock() > 0 ? 'stock-ok' : 'stock-no'}" th:text="${product.stock() > 0 ? '✓ Còn ' + product.stock() + ' sản phẩm' : 'Hết hàng'}"></p><form th:action="@{/gio-hang/them}" method="post" class="buy-form"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="id" th:value="${product.id()}"><label>Số lượng<input type="number" name="quantity" class="input" min="1" th:max="${product.stock()}" value="1"></label><button class="btn btn-orange" type="submit" th:disabled="${product.stock() == 0}">🛒 Thêm vào giỏ hàng</button></form><div class="info-panel"><h3>Thông số sản phẩm</h3><p class="spec-text" th:text="${product.specifications()}">Thông số</p></div></div></main>
+<main class="container detail-layout"><div class="detail-photo"><img th:src="${'/' + product.image()}" th:alt="${product.name()}"></div><div class="detail-info"><span class="eyebrow" th:text="${product.categoryName()}">Danh mục</span><h1 th:text="${product.name()}">Sản phẩm</h1><p class="muted" th:text="${'Mã sản phẩm: ' + product.sku()}">Mã</p><p class="detail-description" th:text="${product.description()}">Mô tả</p><strong class="detail-price" th:text="${#numbers.formatInteger(product.price(),3,'POINT') + '₫'}">0₫</strong><p th:class="${product.stock() > 0 ? 'stock-ok' : 'stock-no'}" th:text="${product.stock() > 0 ? '✓ Còn ' + product.stock() + ' sản phẩm' : 'Hết hàng'}"></p><form th:action="@{/gio-hang/them}" method="post" class="buy-form"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="id" th:value="${product.id()}"><label>Số lượng<input type="number" name="quantity" class="input" min="1" th:max="${product.stock()}" value="1"></label><button class="btn btn-orange" type="submit" th:disabled="${product.stock() == 0}">🛒 Thêm vào giỏ hàng</button></form><div class="wishlist-actions">
+<form th:if="${customerLoggedIn and isWishlisted}" th:action="@{/tai-khoan/yeu-thich/{id}/xoa(id=${product.id()})}" method="post">
+<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+<button class="btn btn-outline" type="submit">♥ Đã yêu thích · Bỏ lưu</button>
+</form>
+<form th:if="${customerLoggedIn and !isWishlisted}" th:action="@{/tai-khoan/yeu-thich/{id}/them(id=${product.id()})}" method="post">
+<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+<button class="btn btn-outline" type="submit">♡ Thêm vào yêu thích</button>
+</form>
+<a class="link" th:if="${!customerLoggedIn}" th:href="@{/tai-khoan/dang-nhap}">Đăng nhập để lưu sản phẩm yêu thích</a>
+</div>
+<div class="info-panel"><h3>Thông số sản phẩm</h3><p class="spec-text" th:text="${product.specifications()}">Thông số</p></div></div></main>
+
+<section class="container section">
+  <div class="panel">
+    <h2>Đánh giá từ khách hàng</h2>
+    <p class="muted">
+      <strong th:text="${#numbers.formatDecimal(reviewSummary.averageRating(),1,1)}">0.0</strong>/5
+      · <span th:text="${reviewSummary.reviewCount()}">0</span> đánh giá đã được duyệt
+    </p>
+    <div th:if="${#lists.isEmpty(productReviews)}" class="note">
+      Sản phẩm chưa có đánh giá được duyệt.
+    </div>
+    <article th:each="review : ${productReviews}" class="review-item" style="padding:14px 0;border-top:1px solid #eee">
+      <strong th:text="${review.title()}">Tiêu đề</strong>
+      <span th:text="${' · ' + review.rating() + '/5 sao'}">5/5 sao</span>
+      <p th:text="${review.content()}">Nội dung</p>
+      <small class="muted">
+        <span th:text="${review.customerName()}">Khách hàng</span>
+        · <span th:text="${#temporals.format(review.createdAt(),'dd/MM/yyyy')}">01/01/2026</span>
+        · Đã mua hàng
+      </small>
+    </article>
+  </div>
+</section>
 <footer th:replace="~{fragments :: footer}"></footer></body></html>
