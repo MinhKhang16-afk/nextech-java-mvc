@@ -54,6 +54,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
       # Activate Spring AI's Google GenAI auto-configuration only when an API key exists.
       SPRING_AI_MODEL_CHAT: ${GEMINI_API_KEY:+google-genai}
+      SPRING_AI_CHAT_CLIENT_ENABLED: ${GEMINI_API_KEY:+true}
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
