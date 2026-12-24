@@ -1,0 +1,101 @@
+name: nextech-production
+
+services:
+  db:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    command: ["--default-time-zone=+07:00"]
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+      MYSQL_DATABASE: nextech_shop
+      MYSQL_USER: nextech
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/nextech_shop.sql:/docker-entrypoint-initdb.d/01-nextech-shop.sql:ro
+      - ./sql/upgrade_customer_accounts.sql:/docker-entrypoint-initdb.d/02-customer-accounts.sql:ro
+      - ./sql/upgrade_vcb_payment.sql:/docker-entrypoint-initdb.d/03-vcb-payment.sql:ro
+      - ./sql/upgrade_customer_self_service.sql:/docker-entrypoint-initdb.d/04-customer-self-service.sql:ro
+      - ./sql/upgrade_customer_address_book.sql:/docker-entrypoint-initdb.d/05-customer-address-book.sql:ro
+      - ./sql/upgrade_customer_wishlist.sql:/docker-entrypoint-initdb.d/06-customer-wishlist.sql:ro
+      - ./sql/upgrade_admin_analytics.sql:/docker-entrypoint-initdb.d/07-admin-analytics.sql:ro
+      - ./sql/upgrade_product_reviews.sql:/docker-entrypoint-initdb.d/08-product-reviews.sql:ro
+      - ./sql/upgrade_commerce_operations.sql:/docker-entrypoint-initdb.d/09-commerce-operations.sql:ro
+      - ./sql/upgrade_ai_store_management.sql:/docker-entrypoint-initdb.d/10-ai-store-management.sql:ro
+      - ./sql/upgrade_loyalty_program.sql:/docker-entrypoint-initdb.d/11-loyalty-program.sql:ro
+      - ./sql/upgrade_loyalty_tiers_birthday.sql:/docker-entrypoint-initdb.d/12-loyalty-tiers-birthday.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 1500m
+    shm_size: 256mb
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nextech-web:release
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Ho_Chi_Minh"
+      DB_URL: "jdbc:mysql://db:3306/nextech_shop?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh"
+      DB_USER: nextech
+      DB_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}
+      APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?APP_ADMIN_PASSWORD is required}
+      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      THYMELEAF_CACHE: ${THYMELEAF_CACHE:-true}
+      SHOP_UPLOAD_DIR: /data/uploads
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      SPRING_AI_MODEL_CHAT: ${SPRING_AI_MODEL_CHAT:-none}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-noreply@nextech.local}
+      PAYMENT_BANK_CODE: ${PAYMENT_BANK_CODE:-}
+      PAYMENT_BANK_ACCOUNT: ${PAYMENT_BANK_ACCOUNT:-}
+      PAYMENT_BANK_ACCOUNT_NAME: ${PAYMENT_BANK_ACCOUNT_NAME:-}
+    volumes:
+      - upload_data:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 1800m
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mysql_data:
+    name: nextech_mysql_data
+  upload_data:
+    name: nextech_upload_data
+
+networks:
+  backend:
+    name: nextech_backend
+    driver: bridge
