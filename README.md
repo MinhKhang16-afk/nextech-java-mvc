@@ -1,6 +1,6 @@
 # NEXTECH — Website bán điện thoại và phụ kiện bằng **JAVA MVC + MySQL**
 
-**Đây là bản JAVA hoàn toàn mới, KHÔNG phải bản PHP.** Dành cho người mới học lập trình web, triển khai bằng **Java 21, Spring Boot 3.4.5, Spring MVC, Thymeleaf, Spring JDBC, MySQL 8, Spring Security**, chạy trong **GitHub Codespaces + Docker Compose**.
+**Đây là bản JAVA hoàn toàn mới, KHÔNG phải bản PHP.** Ứng dụng sử dụng **Java 21, Spring Boot 4.2.1, Spring MVC, Thymeleaf, Spring JDBC/JPA, Spring Security và Spring AI 2.1.1**. Môi trường Codespaces hiện giữ cấu hình MySQL phát triển; stack triển khai EC2 riêng sử dụng **MySQL 8.4.13 LTS trên ARM64** qua `compose.production.yaml`.
 
 > Bộ dữ liệu và ảnh là ví dụ phục vụ bài tập. Tài khoản quản trị và mật khẩu có trong `.env.example` chỉ dành cho môi trường demo; **phải đổi trước khi đặt cổng Codespaces ở chế độ Public**. Không dùng để kinh doanh khi chưa bổ sung bảo mật và vận hành thực tế.
 
@@ -177,6 +177,8 @@ docker compose logs --tail=100 web db
 
 ## 8. Triển khai ngoài GitHub Codespaces
 
+Hướng dẫn EC2 Singapore, Compose production tách biệt, bảo vệ cổng DB, cấu hình Caddy và sao lưu dữ liệu nằm tại [`DEPLOYMENT_EC2.md`](DEPLOYMENT_EC2.md). Chỉ triển khai commit đã vượt qua các bài kiểm tra Maven, MySQL 8.4 fresh-install và Docker ARM64.
+
 - GitHub repository chứa code, **không chứa server web đang chạy**.
 - GitHub Pages **không chạy Java Spring Boot hay MySQL**.
 - Codespaces cho phép mở cổng 8080 để demo trong phiên phát triển, **không phải hosting 24/7**.
@@ -190,7 +192,7 @@ docker compose logs --tail=100 web db
 - Khách hàng có sổ địa chỉ (tối đa 10 địa chỉ, có địa chỉ mặc định), chọn địa chỉ đã lưu khi checkout và danh sách sản phẩm yêu thích.
 - Danh mục hỗ trợ tìm kiếm, lọc khoảng giá, sắp xếp và phân trang ở phía MySQL.
 - Đánh giá sản phẩm: chỉ tài khoản đặt đơn đã hoàn tất và có đúng sản phẩm trong chi tiết đơn mới được gửi đánh giá; mỗi sản phẩm trong một đơn chỉ đánh giá một lần. Đánh giá ở trạng thái chờ duyệt và chỉ hiển thị công khai sau khi Admin duyệt tại `/quan-tri/danh-gia`.
-- Chưa tích hợp cổng thanh toán trực tuyến có callback/webhook, API vận chuyển thực, hoàn tiền tự động, voucher/khuyến mãi và quy trình đổi trả. VietQR hiện chỉ tạo thông tin chuyển khoản để Admin đối soát thủ công; không xác nhận tiền tự động.
+- Đã có mã khuyến mãi theo chiến dịch, voucher Loyalty, quy trình yêu cầu đổi/trả/bảo hành, nhật ký kho và thao tác ghi nhận hoàn tiền/đổi hàng thủ công. **Chưa tích hợp** cổng thanh toán trực tuyến có callback/webhook, API hãng vận chuyển/tracking trực tiếp hoặc hoàn tiền tự động. VietQR hiện chỉ tạo thông tin chuyển khoản để Admin đối soát thủ công; không xác nhận tiền tự động.
 
 ## 10. Chạy không qua Docker (máy cá nhân có Java 21 + Maven + MySQL)
 
