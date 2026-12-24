@@ -4,20 +4,29 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.nextech.model.InventoryMovement;
+import vn.nextech.service.InventoryManagementService;
 
 @Controller
 @RequestMapping("/quan-tri/kho")
 public class InventoryController {
     private final JdbcTemplate jdbc;
+    private final InventoryManagementService inventory;
 
-    public InventoryController(JdbcTemplate jdbc) {
+    public InventoryController(JdbcTemplate jdbc, InventoryManagementService inventory) {
         this.jdbc = jdbc;
+        this.inventory = inventory;
     }
 
     @GetMapping("/lich-su")
     public String history(Model model) {
+        model.addAttribute("lowStockProducts", inventory.overview().stream()
+            .filter(vn.nextech.model.InventoryProduct::lowStock).toList());
         model.addAttribute("movements", jdbc.query("""
             SELECT * FROM lich_su_kho
             ORDER BY created_at DESC, lich_su_kho_id DESC
@@ -31,4 +40,19 @@ public class InventoryController {
             )));
         return "admin/inventory-history";
     }
+
+    @PostMapping("/san-pham/{id}/nhap-kho")
+    public String restockProduct(@PathVariable int id,
+                                 @RequestParam int quantity,
+                                 RedirectAttributes flash) {
+        try {
+            inventory.restock(id, quantity);
+            flash.addFlashAttribute("message",
+                "Đã nhập thêm " + quantity + " sản phẩm vào kho. Lịch sử kho đã được cập nhật.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/kho/lich-su";
+    }
+
 }

@@ -279,8 +279,6 @@ public class AdminController {
         m.addAttribute("topProducts", analytics.bestSellingProducts(allTimeFrom, now.plusSeconds(1), null));
         List<vn.nextech.model.InventoryProduct> inventoryRows = inventory.overview();
         m.addAttribute("inventoryProducts", inventoryRows);
-        m.addAttribute("lowStockProducts", inventoryRows.stream()
-            .filter(vn.nextech.model.InventoryProduct::lowStock).toList());
         m.addAttribute("stagnantProducts", inventoryRows.stream()
             .filter(vn.nextech.model.InventoryProduct::stagnant).toList());
         return "admin/products";

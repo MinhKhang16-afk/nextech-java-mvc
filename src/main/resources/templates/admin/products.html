@@ -105,36 +105,6 @@
 
   <section class="panel inventory-management-panel">
     <div class="section-heading">
-      <div><span class="eyebrow">AI INVENTORY CONTROL</span><h2>Hàng sắp hết – nhập kho nhanh</h2>
-        <p class="muted">Các mặt hàng có tồn kho từ 0 đến 5 được đánh dấu đỏ. Có thể nhập thêm ngay tại đây.</p>
-      </div>
-      <a class="btn btn-outline" th:href="@{/quan-tri/ai}">Nhờ AI kiểm tra kho</a>
-    </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Mã / Sản phẩm</th><th>Danh mục</th><th>Tồn hiện tại</th><th>Đã bán tháng trước</th><th>Nhập thêm</th></tr></thead>
-        <tbody>
-          <tr th:each="p : ${lowStockProducts}" class="critical-stock-row">
-            <td><strong th:text="${p.sku()}">SKU</strong><small class="table-subtext" th:text="${p.name()}">Sản phẩm</small></td>
-            <td th:text="${p.categoryName()}">Danh mục</td>
-            <td><span class="stock-critical-badge" th:text="${p.stock() == 0 ? 'HẾT HÀNG' : p.stock() + ' còn lại'}">0</span></td>
-            <td th:text="${p.unitsSoldLastMonth()}">0</td>
-            <td>
-              <form class="quick-restock-form" method="post" th:action="@{/quan-tri/san-pham/{id}/nhap-kho(id=${p.id()})}">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <input class="input" type="number" name="quantity" min="1" max="100000" value="10" aria-label="Số lượng nhập thêm">
-                <button class="btn btn-small btn-orange" type="submit">+ Nhập kho</button>
-              </form>
-            </td>
-          </tr>
-          <tr th:if="${lowStockProducts.isEmpty()}"><td colspan="5">Không có sản phẩm nào sắp hết hàng.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel inventory-management-panel">
-    <div class="section-heading">
       <div><span class="eyebrow">SLOW-MOVING PRODUCTS</span><h2>Hàng còn tồn nhưng không bán trong tháng trước</h2>
         <p class="muted">Được xác định bằng dữ liệu đơn hàng tháng liền trước, không suy đoán số ngày tồn kho.</p>
       </div>

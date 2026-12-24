@@ -11,3 +11,7 @@
 .quick-restock-form .input{max-width:90px;padding:8px}
 .stagnant-label{display:inline-flex;padding:5px 8px;background:#fff4e4;color:#a4640d;border-radius:7px;font-size:11px;font-weight:800}
 @media(max-width:680px){.product-management-panel,.inventory-management-panel{padding:14px}.section-heading{display:flex;flex-direction:column}.quick-restock-form{min-width:160px}}
+
+.admin-inventory-page{max-width:1280px}
+.admin-inventory-page .inventory-management-panel{padding:21px;margin:18px 0 22px}
+@media(max-width:680px){.admin-inventory-page .inventory-management-panel{padding:14px}}
