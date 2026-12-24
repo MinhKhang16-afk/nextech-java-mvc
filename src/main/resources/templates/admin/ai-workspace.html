@@ -60,17 +60,22 @@
       <div class="bulk-sale-heading">
         <div>
           <strong>Sale đồng loạt các sản phẩm đã chọn</strong>
-          <small>Mặc định chọn tất cả đề xuất AI. Bỏ chọn những sản phẩm bạn chưa muốn sale.</small>
+          <small>AI gợi ý sản phẩm và mức giảm ban đầu. Admin có thể đổi phần trăm riêng cho từng sản phẩm trước khi áp dụng.</small>
         </div>
         <span class="bulk-sale-limit" th:text="${saleSuggestions.size() + ' đề xuất'}">0 đề xuất</span>
       </div>
       <div class="bulk-sale-items">
-        <label class="bulk-sale-item" th:each="s : ${saleSuggestions}">
-          <input type="checkbox" name="selectedSuggestions" checked
-                 th:value="${s.productId() + ':' + s.discountPercent()}">
-          <span class="bulk-sale-item-name" th:text="${s.name()}">Tên sản phẩm</span>
-          <strong th:text="${'-' + s.discountPercent() + '%'}">-15%</strong>
-        </label>
+        <div class="bulk-sale-item" th:each="s : ${saleSuggestions}">
+          <label class="bulk-sale-choice">
+            <input type="checkbox" name="selectedProductIds" checked th:value="${s.productId()}">
+            <span class="bulk-sale-item-name" th:text="${s.name()}">Tên sản phẩm</span>
+          </label>
+          <label class="bulk-sale-percent">Mức giảm
+            <input class="input" type="number" min="5" max="60" step="1"
+                   th:name="${'discountPercent_' + s.productId()}" th:value="${s.discountPercent()}">
+          </label>
+          <small class="ai-percent-hint" th:text="${'AI gợi ý ' + s.discountPercent() + '%'}">AI gợi ý</small>
+        </div>
       </div>
       <div class="bulk-sale-actions">
         <label>Thời hạn áp dụng chung
@@ -82,13 +87,13 @@
         </label>
         <button class="btn btn-orange" type="submit">Áp dụng sale đồng loạt</button>
       </div>
-      <p class="bulk-sale-footnote">Mỗi sản phẩm vẫn dùng tỷ lệ giảm riêng do AI đề xuất. Toàn bộ thao tác được áp dụng cùng lúc; nếu một sản phẩm không còn đủ điều kiện, hệ thống sẽ hủy toàn bộ đợt sale.</p>
+      <p class="bulk-sale-footnote">Bạn được quyền chỉnh mức giảm từng sản phẩm trong khoảng 5–60%. Nếu một sản phẩm không còn đủ điều kiện (ẩn, giá không hợp lệ hoặc tồn kho không quá 5), toàn bộ đợt sale sẽ được hoàn tác.</p>
     </form>
 
     <h3 class="individual-sale-title" th:if="${!saleSuggestions.isEmpty()}">Hoặc sale riêng từng sản phẩm</h3>
     <div class="tablewrap" th:if="${!saleSuggestions.isEmpty()}">
       <table>
-        <thead><tr><th>Sản phẩm</th><th>Tồn kho</th><th>Đã bán tháng trước</th><th>Giá gốc</th><th>AI đề xuất</th><th>Giá sau sale</th><th>Lý do</th><th>Thao tác</th></tr></thead>
+        <thead><tr><th>Sản phẩm</th><th>Tồn kho</th><th>Đã bán tháng trước</th><th>Giá gốc</th><th>AI gợi ý / Admin chọn</th><th>Giá sau sale</th><th>Lý do</th><th>Thao tác</th></tr></thead>
         <tbody>
           <tr th:each="s : ${saleSuggestions}">
             <td><strong th:text="${s.name()}">Sản phẩm</strong><small class="table-subtext" th:text="${s.sku()}">SKU</small></td>
@@ -102,7 +107,10 @@
               <form method="post" th:action="@{/quan-tri/ai/sale/ap-dung}" class="apply-sale-form">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <input type="hidden" name="productId" th:value="${s.productId()}">
-                <input type="hidden" name="discountPercent" th:value="${s.discountPercent()}">
+                <label>Mức giảm
+                  <input class="input" type="number" name="discountPercent" min="5" max="60" step="1"
+                         th:value="${s.discountPercent()}">
+                </label>
                 <label>Thời hạn
                   <select class="input" name="durationDays"><option value="7">7 ngày</option><option value="14">14 ngày</option><option value="30">30 ngày</option></select>
                 </label>
@@ -119,8 +127,8 @@
     <h2>Quyền kiểm soát của quản trị viên</h2>
     <ul>
       <li>AI chỉ phân tích dữ liệu và đưa ra đề xuất; không được tự chạy SQL hoặc thay đổi dữ liệu.</li>
-      <li>Sale đồng loạt áp dụng tất cả sản phẩm được chọn bằng một giao dịch; sale riêng vẫn có nút xác nhận ở từng dòng.</li>
-      <li>Mỗi sản phẩm giữ tỷ lệ giảm do AI đề xuất và giá gốc luôn được giữ nguyên.</li>
+      <li>Sale đồng loạt áp dụng sản phẩm được chọn bằng một giao dịch; tỷ lệ giảm có thể chỉnh riêng từng sản phẩm, sale riêng cũng có bộ chọn phần trăm.</li>
+      <li>AI chỉ gợi ý sản phẩm và tỷ lệ ban đầu; Admin được tự chỉnh 5–60% hoặc bỏ qua AI để tự sale trong Quản lý sản phẩm. Giá gốc luôn được giữ nguyên.</li>
       <li>Nhập kho được thực hiện tại danh sách sản phẩm cần chú ý và có ghi lịch sử kho.</li>
       <li>AI không được cung cấp mật khẩu, API key hoặc dữ liệu thanh toán.</li>
     </ul>

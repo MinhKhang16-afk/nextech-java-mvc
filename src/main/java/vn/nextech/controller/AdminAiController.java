@@ -106,16 +106,19 @@ public class AdminAiController {
                             RedirectAttributes flash) {
         try {
             AiSaleSuggestion approved = findSessionSuggestion(session, productId);
-            if (approved == null || approved.discountPercent() != discountPercent) {
+            if (approved == null) {
                 throw new IllegalArgumentException(
-                    "Đề xuất AI không còn hợp lệ. Hãy tạo lại đề xuất sale trước khi áp dụng."
+                    "Sản phẩm không nằm trong danh sách AI vừa đề xuất. Hãy tạo lại đề xuất sale trước khi áp dụng."
                 );
             }
-            inventory.applyDiscount(productId, approved.discountPercent(), durationDays);
+            if (discountPercent < 5 || discountPercent > 60) {
+                throw new IllegalArgumentException("Mức sale do Admin chọn phải nằm trong khoảng 5–60%.");
+            }
+            inventory.applyDiscount(productId, discountPercent, durationDays);
             removeSessionSuggestion(session, productId);
             flash.addFlashAttribute("message",
-                "Đã áp dụng sale " + discountPercent + "% trong " + durationDays
-                    + " ngày. Giá gốc được giữ nguyên.");
+                "Admin đã chọn sale " + discountPercent + "% trong " + durationDays
+                    + " ngày cho sản phẩm AI đề xuất. Giá gốc được giữ nguyên.");
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         }
@@ -123,45 +126,42 @@ public class AdminAiController {
     }
 
     /**
-     * Applies the selected AI suggestions atomically.
-     * The submitted id/percentage pairs must exactly match proposals stored in the
-     * administrator's HTTP session; clients cannot inject arbitrary product discounts.
+     * Applies selected AI-suggested products atomically. Admin chooses the final
+     * percentage for each product; the AI recommendation is only the default.
      */
     @PostMapping("/sale/ap-dung-dong-loat")
     public String applySalesBulk(
-            @RequestParam(name = "selectedSuggestions", required = false) List<String> selectedSuggestions,
+            @RequestParam(name = "selectedProductIds", required = false) List<Integer> selectedProductIds,
+            @RequestParam Map<String, String> formFields,
             @RequestParam(defaultValue = "7") int durationDays,
             HttpSession session,
             RedirectAttributes flash) {
         try {
-            if (selectedSuggestions == null || selectedSuggestions.isEmpty()) {
+            if (selectedProductIds == null || selectedProductIds.isEmpty()) {
                 throw new IllegalArgumentException("Bạn chưa chọn sản phẩm nào để sale đồng loạt.");
             }
 
             Map<Integer, Integer> discounts = new LinkedHashMap<>();
-            for (String selection : selectedSuggestions) {
-                if (selection == null) {
-                    throw new IllegalArgumentException("Danh sách sản phẩm được chọn không hợp lệ.");
+            for (Integer productId : selectedProductIds) {
+                if (productId == null || productId <= 0) {
+                    throw new IllegalArgumentException("Mã sản phẩm được chọn không hợp lệ.");
                 }
-                String[] parts = selection.split(":", -1);
-                if (parts.length != 2) {
-                    throw new IllegalArgumentException("Dữ liệu lựa chọn sản phẩm không hợp lệ.");
+                AiSaleSuggestion approved = findSessionSuggestion(session, productId);
+                if (approved == null) {
+                    throw new IllegalArgumentException(
+                        "Một sản phẩm không còn nằm trong danh sách AI đề xuất. Hãy tạo lại đề xuất sale."
+                    );
                 }
 
-                final int productId;
                 final int discountPercent;
                 try {
-                    productId = Integer.parseInt(parts[0]);
-                    discountPercent = Integer.parseInt(parts[1]);
+                    discountPercent = Integer.parseInt(formFields.getOrDefault(
+                        "discountPercent_" + productId, ""));
                 } catch (NumberFormatException ex) {
-                    throw new IllegalArgumentException("Mã sản phẩm hoặc tỷ lệ sale không hợp lệ.");
+                    throw new IllegalArgumentException("Hãy chọn phần trăm sale cho từng sản phẩm.");
                 }
-
-                AiSaleSuggestion approved = findSessionSuggestion(session, productId);
-                if (approved == null || approved.discountPercent() != discountPercent) {
-                    throw new IllegalArgumentException(
-                        "Một đề xuất đã hết hạn hoặc không khớp với kết quả AI. Hãy tạo lại đề xuất sale."
-                    );
+                if (discountPercent < 5 || discountPercent > 60) {
+                    throw new IllegalArgumentException("Mức sale cho từng sản phẩm phải nằm trong khoảng 5–60%.");
                 }
                 if (discounts.putIfAbsent(productId, discountPercent) != null) {
                     throw new IllegalArgumentException("Danh sách có sản phẩm bị chọn trùng.");
@@ -171,8 +171,8 @@ public class AdminAiController {
             int applied = inventory.applyDiscounts(discounts, durationDays);
             discounts.keySet().forEach(id -> removeSessionSuggestion(session, id));
             flash.addFlashAttribute("message",
-                "Đã áp dụng sale đồng loạt cho " + applied + " sản phẩm trong "
-                    + durationDays + " ngày. Mỗi sản phẩm giữ mức giảm riêng do AI đề xuất.");
+                "Đã áp dụng sale cho " + applied + " sản phẩm trong " + durationDays
+                    + " ngày. AI gợi ý sản phẩm, còn Admin tự quyết định phần trăm giảm từng món.");
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         }

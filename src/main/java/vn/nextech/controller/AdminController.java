@@ -32,6 +32,8 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/quan-tri")
@@ -291,6 +293,61 @@ public class AdminController {
         try {
             inventory.restock(id, quantity);
             flash.addFlashAttribute("message", "Đã nhập thêm " + quantity + " sản phẩm vào kho.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/san-pham";
+    }
+
+    @PostMapping("/san-pham/{id}/sale/ap-dung")
+    public String applyManualProductSale(@PathVariable int id,
+                                         @RequestParam int discountPercent,
+                                         @RequestParam(defaultValue = "7") int durationDays,
+                                         RedirectAttributes flash) {
+        try {
+            inventory.applyDiscount(id, discountPercent, durationDays);
+            flash.addFlashAttribute("message",
+                "Đã áp dụng sale thủ công " + discountPercent + "% trong " + durationDays
+                    + " ngày. Không cần gọi AI; giá gốc được giữ nguyên.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/san-pham";
+    }
+
+    @PostMapping("/san-pham/sale-dong-loat")
+    public String applyManualBulkSale(
+            @RequestParam(name = "selectedProductIds", required = false) List<Integer> selectedProductIds,
+            @RequestParam Map<String, String> formFields,
+            @RequestParam(defaultValue = "7") int durationDays,
+            RedirectAttributes flash) {
+        try {
+            if (selectedProductIds == null || selectedProductIds.isEmpty()) {
+                throw new IllegalArgumentException("Hãy chọn ít nhất một sản phẩm để sale.");
+            }
+            Map<Integer, Integer> discounts = new LinkedHashMap<>();
+            for (Integer productId : selectedProductIds) {
+                if (productId == null || productId <= 0) {
+                    throw new IllegalArgumentException("Mã sản phẩm được chọn không hợp lệ.");
+                }
+                final int discountPercent;
+                try {
+                    discountPercent = Integer.parseInt(formFields.getOrDefault(
+                        "discountPercent_" + productId, ""));
+                } catch (NumberFormatException ex) {
+                    throw new IllegalArgumentException("Hãy chọn phần trăm sale cho từng sản phẩm.");
+                }
+                if (discountPercent < 5 || discountPercent > 60) {
+                    throw new IllegalArgumentException("Mức sale phải nằm trong khoảng 5–60%.");
+                }
+                if (discounts.putIfAbsent(productId, discountPercent) != null) {
+                    throw new IllegalArgumentException("Danh sách có sản phẩm bị chọn trùng.");
+                }
+            }
+            int applied = inventory.applyDiscounts(discounts, durationDays);
+            flash.addFlashAttribute("message",
+                "Đã áp dụng sale thủ công cho " + applied + " sản phẩm trong " + durationDays
+                    + " ngày. Bạn có thể tùy chỉnh phần trăm riêng cho từng sản phẩm.");
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         }

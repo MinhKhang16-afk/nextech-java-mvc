@@ -42,3 +42,24 @@
 .bulk-sale-footnote{margin:0;color:#78879a;font-size:10px;line-height:1.6}
 .individual-sale-title{margin:22px 0 12px;color:#204d77;font-size:15px}
 @media(max-width:650px){.bulk-sale-form{padding:14px}.bulk-sale-heading{flex-direction:column}.bulk-sale-items{grid-template-columns:1fr}.bulk-sale-actions{align-items:stretch;flex-direction:column}.bulk-sale-actions label,.bulk-sale-actions .input{width:100%}}
+
+
+/* Administrator-controlled discount selection */
+.bulk-sale-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.bulk-sale-choice{display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer}
+.bulk-sale-choice input{width:16px;height:16px;accent-color:#df6d38;flex:0 0 auto}
+.bulk-sale-percent{display:grid;gap:4px;color:#294f73;font-size:10px;font-weight:800}
+.bulk-sale-percent .input{width:88px;min-width:88px;padding:6px;font-size:11px}
+.ai-percent-hint{grid-column:2;color:#7b8998;font-size:9px;text-align:right}
+.apply-sale-form>label{display:grid;gap:4px;font-size:10px;color:#60758a}
+.manual-single-sale-form{display:grid;gap:6px;min-width:105px}
+.manual-single-sale-form .input{min-width:90px;padding:7px;font-size:11px}
+.manual-bulk-sale-panel{margin-top:20px;padding:22px}
+.manual-bulk-sale-panel h2{margin:5px 0;color:#204d77;font-size:19px}
+.manual-sale-range{display:inline-flex;align-items:center;padding:7px 11px;border-radius:99px;background:#edf4fb;color:#23577f;font-size:11px;font-weight:900;white-space:nowrap}
+.manual-bulk-sale-table input[type=checkbox]{width:17px;height:17px;accent-color:#df6d38}
+.manual-sale-percent{min-width:90px;max-width:125px}
+.manual-bulk-sale-actions{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:16px}
+.manual-bulk-sale-actions label{display:grid;gap:6px;min-width:130px;color:#294f73;font-size:11px;font-weight:800}
+.manual-bulk-sale-actions p{flex:1;min-width:230px;margin:0;font-size:11px;line-height:1.5}
+@media(max-width:650px){.manual-bulk-sale-panel{padding:15px}.manual-bulk-sale-actions{align-items:stretch;flex-direction:column}.manual-bulk-sale-actions label,.manual-bulk-sale-actions button{width:100%}.bulk-sale-item{grid-template-columns:minmax(0,1fr) auto}}

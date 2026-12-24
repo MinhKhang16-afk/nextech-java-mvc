@@ -120,8 +120,8 @@ public class InventoryManagementService {
         if (discounts == null || discounts.isEmpty()) {
             throw new IllegalArgumentException("Hãy chọn ít nhất một sản phẩm để sale đồng loạt.");
         }
-        if (discounts.size() > 8) {
-            throw new IllegalArgumentException("Mỗi lần chỉ áp dụng tối đa 8 đề xuất AI.");
+        if (discounts.size() > 100) {
+            throw new IllegalArgumentException("Mỗi lần chỉ áp dụng sale tối đa 100 sản phẩm.");
         }
         if (durationDays < 1 || durationDays > 30) {
             throw new IllegalArgumentException("Thời hạn sale phải từ 1 đến 30 ngày.");

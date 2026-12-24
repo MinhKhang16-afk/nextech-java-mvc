@@ -15,7 +15,7 @@
   <div th:replace="~{admin/nav :: adminnav}"></div>
   <section class="panel product-management-panel">
     <div class="admin-actions">
-      <div><h2>Danh sách sản phẩm</h2><p class="muted">Giá gốc được giữ nguyên; giá sale do AI đề xuất và Admin xác nhận.</p></div>
+      <div><h2>Danh sách sản phẩm</h2><p class="muted">Admin có thể tự chọn phần trăm sale từng sản phẩm hoặc nhiều sản phẩm, không cần AI.</p></div>
       <div class="record-actions">
         <a class="btn btn-outline" th:href="@{/quan-tri/xuat-excel/san-pham}">Xuất Excel</a>
         <a class="btn btn-orange" th:href="@{/quan-tri/san-pham/them}">+ Thêm sản phẩm</a>
@@ -23,7 +23,7 @@
     </div>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Hình</th><th>Mã / Tên</th><th>Danh mục</th><th>Giá gốc</th><th>Giá đang bán</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>Hình</th><th>Mã / Tên</th><th>Danh mục</th><th>Giá gốc</th><th>Giá đang bán</th><th>Tồn kho</th><th>Trạng thái</th><th>Sale thủ công</th><th></th></tr></thead>
         <tbody>
           <tr th:each="p : ${products}">
             <td><img class="table-img" th:src="${'/' + p.image()}" alt="Ảnh"></td>
@@ -43,12 +43,64 @@
             </td>
             <td th:classappend="${p.stock() <= 5 ? 'critical-stock-text' : ''}" th:text="${p.stock()}">0</td>
             <td><span class="badge" th:text="${p.active() ? 'Đang bán' : 'Đã ẩn'}">Đang bán</span></td>
+            <td>
+              <form class="manual-single-sale-form" method="post" th:action="@{/quan-tri/san-pham/{id}/sale/ap-dung(id=${p.id()})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input class="input" type="number" name="discountPercent" min="5" max="60" step="1"
+                       th:value="${p.discountPercent() == null ? 15 : p.discountPercent()}" aria-label="Phần trăm sale">
+                <select class="input" name="durationDays" aria-label="Thời hạn sale">
+                  <option value="7">7 ngày</option><option value="14">14 ngày</option><option value="30">30 ngày</option>
+                </select>
+                <button class="btn btn-small btn-orange" type="submit" th:disabled="${p.stock() <= 5 or !p.active()}">Áp dụng</button>
+              </form>
+            </td>
             <td><a class="link" th:href="@{/quan-tri/san-pham/{id}/sua(id=${p.id()})}">Chỉnh sửa</a></td>
           </tr>
-          <tr th:if="${products.isEmpty()}"><td colspan="8">Chưa có sản phẩm.</td></tr>
+          <tr th:if="${products.isEmpty()}"><td colspan="9">Chưa có sản phẩm.</td></tr>
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="panel manual-bulk-sale-panel">
+    <div class="section-heading">
+      <div><span class="eyebrow">ADMIN CONTROL · NO AI REQUIRED</span><h2>Tự thiết lập sale cho nhiều sản phẩm</h2>
+        <p class="muted">Chọn sản phẩm và tự đặt tỷ lệ giảm cho từng món. Có thể chỉ chọn một sản phẩm để sale riêng; không cần gửi prompt hoặc chờ AI.</p>
+      </div>
+      <span class="manual-sale-range">5%–60%</span>
+    </div>
+    <form method="post" th:action="@{/quan-tri/san-pham/sale-dong-loat}" th:if="${!inventoryProducts.isEmpty()}">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <div class="tablewrap">
+        <table class="manual-bulk-sale-table">
+          <thead><tr><th>Chọn</th><th>Sản phẩm</th><th>Danh mục</th><th>Tồn kho</th><th>Giá gốc</th><th>Phần trăm sale Admin chọn</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${inventoryProducts}">
+              <td><input type="checkbox" name="selectedProductIds" th:value="${p.id()}" aria-label="Chọn sản phẩm"></td>
+              <td><strong th:text="${p.sku()}">SKU</strong><small class="table-subtext" th:text="${p.name()}">Sản phẩm</small></td>
+              <td th:text="${p.categoryName()}">Danh mục</td>
+              <td th:classappend="${p.stock() <= 5 ? 'critical-stock-text' : ''}" th:text="${p.stock()}">0</td>
+              <td th:text="${#numbers.formatInteger(p.originalPrice(),3,'POINT') + '₫'}">0₫</td>
+              <td>
+                <input class="input manual-sale-percent" type="number" min="5" max="60" step="1"
+                       th:name="${'discountPercent_' + p.id()}"
+                       th:value="${p.discountPercent() == null ? 15 : p.discountPercent()}">
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="manual-bulk-sale-actions">
+        <label>Thời hạn áp dụng
+          <select class="input" name="durationDays">
+            <option value="7">7 ngày</option><option value="14">14 ngày</option><option value="30">30 ngày</option>
+          </select>
+        </label>
+        <p class="muted">Có thể chọn tối đa 100 sản phẩm mỗi đợt. Sản phẩm tồn kho không quá 5 sẽ bị từ chối và không thay đổi sản phẩm nào trong đợt đó.</p>
+        <button class="btn btn-orange" type="submit">Áp dụng sale cho sản phẩm đã chọn</button>
+      </div>
+    </form>
+    <p class="muted" th:if="${inventoryProducts.isEmpty()}">Chưa có sản phẩm đủ điều kiện để thiết lập sale.</p>
   </section>
 
   <section class="panel inventory-management-panel">
