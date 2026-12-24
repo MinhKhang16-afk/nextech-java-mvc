@@ -10,6 +10,10 @@ on:
       - main
       - "feature/**"
 
+concurrency:
+  group: nextech-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -81,30 +85,31 @@ jobs:
         run: |
           set -euo pipefail
           ready=false
-          for attempt in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then
+          deadline=$((SECONDS + 240))
+          while (( SECONDS < deadline )); do
+            if curl --connect-timeout 3 --max-time 8 -fsS http://127.0.0.1:8080/ >/dev/null; then
               ready=true
               break
             fi
-            sleep 2
+            sleep 3
           done
           if [ "$ready" != true ]; then
             docker compose -f compose.production.yaml ps
-            docker compose -f compose.production.yaml logs --no-color --tail=160
+            docker compose -f compose.production.yaml logs --no-color --tail=200
             exit 1
           fi
 
           for path in / /san-pham /san-pham/1 /gio-hang \
                       /tai-khoan/dang-ky /tai-khoan/dang-nhap \
-                      /tai-khoan/quen-mat-khau; do
-            status=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${path}")
+                      /tai-khoan/quen-mat-khau /dang-nhap; do
+            status=$(curl --connect-timeout 3 --max-time 10 -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${path}")
             if [ "$status" != 200 ]; then
               echo "Unexpected HTTP $status for $path"
               exit 1
             fi
           done
 
-          admin_status=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/quan-tri)
+          admin_status=$(curl --connect-timeout 3 --max-time 10 -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/quan-tri)
           test "$admin_status" = 302
       - name: Verify full fresh-install schema
         shell: bash
