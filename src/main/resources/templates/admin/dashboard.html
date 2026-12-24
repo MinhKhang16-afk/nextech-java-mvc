@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tổng quan quản trị | NEXTECH</title>
   <link rel="stylesheet" th:href="@{/assets/css/style.css}">
   <link rel="stylesheet" th:href="@{/assets/css/admin-dashboard.css}">
@@ -15,8 +14,7 @@
     <div>
       <span class="eyebrow">NEXTECH CONTROL CENTER</span>
       <h1 class="admin-title">Tổng quan kinh doanh</h1>
-      <p class="muted">Theo dõi doanh thu, đơn hàng, khách hàng và tình trạng kho.</p>
-      <a class="btn btn-outline" th:href="@{/quan-tri/xuat-excel/doanh-thu(period=${period},date=${filterDate},categoryId=${categoryId})}">Xuất báo cáo Excel</a>
+      <p class="muted">Chỉ số vận hành, hiệu quả kinh doanh, biểu đồ và trợ lý AI.</p>
     </div>
   </div>
   <div th:replace="~{admin/nav :: adminnav}"></div>
@@ -35,9 +33,7 @@
           <option value="YEAR" th:selected="${period == 'YEAR'}">Theo năm</option>
         </select>
       </label>
-      <label>Ngày tham chiếu
-        <input class="input" type="date" name="date" th:value="${filterDate}">
-      </label>
+      <label>Ngày tham chiếu<input class="input" type="date" name="date" th:value="${filterDate}"></label>
       <label>Danh mục sản phẩm
         <select class="input" name="categoryId">
           <option value="">Tất cả danh mục</option>
@@ -54,15 +50,20 @@
   </section>
 
   <section class="dashboard-section">
-    <div class="section-heading"><div><h2>Hiệu quả kinh doanh</h2><p class="muted">Doanh thu chỉ tính các đơn hàng đã hoàn tất.</p></div></div>
+    <div class="section-heading"><div><h2>Chỉ số tổng quan</h2><p class="muted">Các chỉ số tóm tắt, không hiển thị danh sách chi tiết tại Dashboard.</p></div></div>
     <div class="kpi-grid kpi-grid-main">
-      <article class="kpi-card kpi-highlight"><span>Doanh thu trong kỳ</span><strong th:text="${#numbers.formatInteger(revenue,3,'POINT') + '₫'}">0₫</strong><small>Đơn hàng trạng thái HOAN_TAT</small></article>
-      <article class="kpi-card"><span>Tổng đơn hàng</span><strong th:text="${orderCount}">0</strong><small>Trong khoảng thời gian đã chọn</small></article>
-      <article class="kpi-card"><span>Chờ xác nhận</span><strong th:text="${waitingOrders}">0</strong><small>Đơn cần xử lý</small></article>
-      <article class="kpi-card"><span>Đang giao</span><strong th:text="${shippingOrders}">0</strong><small>Đơn đang vận chuyển</small></article>
-      <article class="kpi-card"><span>Đã hoàn thành</span><strong th:text="${completedOrders}">0</strong><small>Đơn hoàn tất</small></article>
-      <article class="kpi-card"><span>Đã hủy</span><strong th:text="${cancelledOrders}">0</strong><small>Đơn đã hủy</small></article>
-      <article class="kpi-card"><span>Đã xác nhận</span><strong th:text="${confirmedOrders}">0</strong><small>Đơn đã duyệt</small></article>
+      <article class="kpi-card kpi-highlight"><span>Doanh thu trong kỳ</span><strong th:text="${#numbers.formatInteger(revenue,3,'POINT') + '₫'}">0₫</strong><small>Chỉ tính đơn đã hoàn tất</small></article>
+      <article class="kpi-card"><span>Tổng đơn hàng</span><strong th:text="${orderCount}">0</strong><small>Trong kỳ được chọn</small></article>
+      <article class="kpi-card"><span>Chờ xác nhận</span><strong th:text="${waitingOrders}">0</strong><small>Đang chờ xử lý</small></article>
+      <article class="kpi-card"><span>Đang giao</span><strong th:text="${shippingOrders}">0</strong><small>Đang vận chuyển</small></article>
+      <article class="kpi-card"><span>Đã hoàn thành</span><strong th:text="${completedOrders}">0</strong><small>Đơn đã hoàn tất</small></article>
+      <article class="kpi-card"><span>Khách mua hàng</span><strong th:text="${customerCount}">0</strong><small>Gộp theo email / số điện thoại</small></article>
+      <article class="kpi-card"><span>Tài khoản thành viên</span><strong th:text="${customerAccountCount}">0</strong><small>Tài khoản đăng ký</small></article>
+      <article class="kpi-card"><span>Đăng ký mới trong tháng</span><strong th:text="${newCustomers}">0</strong><small>Tháng hiện tại</small></article>
+      <article class="kpi-card"><span>Sản phẩm đang kinh doanh</span><strong th:text="${productCount}">0</strong><small>Được kích hoạt</small></article>
+      <article class="kpi-card"><span>Sản phẩm còn hàng</span><strong th:text="${sellingProductCount}">0</strong><small>Tồn kho lớn hơn 0</small></article>
+      <article class="kpi-card kpi-warning"><span>Sản phẩm sắp hết</span><strong th:text="${lowStockCount}">0</strong><small>Tồn kho từ 1 đến 5</small></article>
+      <article class="kpi-card kpi-danger"><span>Sản phẩm hết hàng</span><strong th:text="${outOfStockCount}">0</strong><small>Cần kiểm tra nhập kho</small></article>
     </div>
   </section>
 
@@ -72,123 +73,49 @@
       <div class="chart-area" th:if="${!revenueChart.isEmpty()}">
         <div class="chart-column" th:each="point : ${revenueChart}">
           <strong class="chart-amount" th:text="${#numbers.formatInteger(point.amount(),3,'POINT')}">0</strong>
-          <div class="chart-bar-track"><div class="chart-bar" th:style="'height:' + ${point.percent()} + '%'"></div></div>
+          <div class="chart-bar-track"><div class="chart-bar" th:style="${'height:' + point.percent() + '%'}"></div></div>
           <span th:text="${point.label()}">01/01</span>
         </div>
       </div>
       <p class="empty-state" th:if="${revenueChart.isEmpty()}">Chưa có đơn hàng hoàn tất trong khoảng thời gian này.</p>
     </article>
-    <article class="panel inventory-panel">
-      <div class="section-heading"><div><h2>Tình trạng sản phẩm</h2><p class="muted">Chỉ tính sản phẩm đang được kích hoạt kinh doanh.</p></div></div>
-      <div class="inventory-list">
-        <div><span>Tổng sản phẩm kinh doanh</span><strong th:text="${productCount}">0</strong></div>
-        <div><span>Đang còn hàng để bán</span><strong th:text="${sellingProductCount}">0</strong></div>
-        <div class="warning-row"><span>Gần hết hàng (1–5)</span><strong th:text="${lowStockCount}">0</strong></div>
-        <div class="danger-row"><span>Hết hàng</span><strong th:text="${outOfStockCount}">0</strong></div>
-      </div>
-      <a class="btn btn-outline block" th:href="@{/quan-tri/san-pham}">Quản lý kho sản phẩm</a>
-    </article>
-  </section>
-
-  <section class="dashboard-section dashboard-two-column">
     <article class="panel">
-      <div class="section-heading"><div><h2>Top 10 sản phẩm bán chạy</h2><p class="muted">Xếp theo số lượng bán, không tính đơn đã hủy.</p></div></div>
-      <div class="tablewrap">
-        <table class="dashboard-table">
-          <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Đã bán</th><th>Doanh thu</th></tr></thead>
-          <tbody>
-            <tr th:each="p : ${topProducts}">
-              <td th:text="${p.name()}">Tên sản phẩm</td><td th:text="${p.category()}">Danh mục</td>
-              <td th:text="${p.quantity()}">0</td>
-              <td th:text="${#numbers.formatInteger(p.revenue(),3,'POINT') + '₫'}">0₫</td>
-            </tr>
-            <tr th:if="${topProducts.isEmpty()}"><td colspan="4">Chưa có dữ liệu bán hàng trong kỳ.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </article>
-    <article class="panel">
-      <div class="section-heading"><div><h2>Top 10 khách hàng</h2><p class="muted">Gộp theo email; nếu thiếu email thì dùng số điện thoại.</p></div></div>
-      <div class="tablewrap">
-        <table class="dashboard-table">
-          <thead><tr><th>Khách hàng</th><th>Liên hệ</th><th>Số đơn</th><th>Đã chi tiêu</th></tr></thead>
-          <tbody>
-            <tr th:each="c : ${topCustomers}">
-              <td th:text="${c.name()}">Tên khách</td><td th:text="${c.contact()}">Liên hệ</td>
-              <td th:text="${c.orderCount()}">0</td>
-              <td th:text="${#numbers.formatInteger(c.totalSpent(),3,'POINT') + '₫'}">0₫</td>
-            </tr>
-            <tr th:if="${topCustomers.isEmpty()}"><td colspan="4">Chưa có dữ liệu mua hàng trong kỳ.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </article>
-  </section>
-
-  <section class="dashboard-section dashboard-two-column">
-    <article class="panel">
-      <div class="section-heading"><div><h2>Khách hàng & đăng ký</h2><p class="muted">Tổng khách mua hàng được gộp theo email/số điện thoại.</p></div></div>
-      <div class="customer-summary">
-        <div><span>Khách mua hàng (gộp email/số điện thoại)</span><strong th:text="${customerCount}">0</strong></div>
-        <div><span>Tài khoản đăng ký mới trong tháng</span><strong th:text="${newCustomers}">0</strong></div>
-      </div>
-      <p class="note" th:text="'Tài khoản thành viên đã đăng ký: ' + ${customerAccountCount}">Tài khoản thành viên đã đăng ký: 0</p>
-      <a class="btn btn-outline block" th:href="@{/quan-tri/tai-khoan}">Xem tài khoản khách hàng</a>
-    </article>
-    <article class="panel">
-      <div class="section-heading"><div><h2>Sinh nhật trong tháng</h2><p class="muted">Tháng <span th:text="${#temporals.format(filterDate,'MM/yyyy')}">01/2026</span>.</p></div></div>
-      <div class="birthday-list" th:if="${!birthdays.isEmpty()}">
-        <div th:each="b : ${birthdays}">
-          <strong th:text="${b.name()}">Tên khách</strong>
-          <span th:text="${#temporals.format(b.birthDate(),'dd/MM')}">01/01</span>
-          <small th:text="${b.email()}">email</small>
+      <div class="section-heading"><div><h2>Biểu đồ trạng thái đơn hàng</h2><p class="muted">Số lượng đơn theo từng trạng thái trong kỳ.</p></div></div>
+      <div class="status-chart">
+        <div class="status-chart-row" th:each="point : ${orderStatusChart}">
+          <div class="status-chart-label"><span th:text="${point.label()}">Trạng thái</span><strong th:text="${point.count()}">0</strong></div>
+          <div class="status-track"><span th:class="${'status-bar ' + point.styleClass()}" th:style="${'width:' + point.percent() + '%'}"></span></div>
         </div>
       </div>
-      <p class="empty-state" th:if="${birthdays.isEmpty()}">Chưa có thành viên có ngày sinh trong tháng này. Ngày sinh là thông tin tùy chọn khi đăng ký.</p>
     </article>
   </section>
 
-
-  <section class="dashboard-section panel ai-report-panel">
-    <div class="section-heading">
+  <section class="dashboard-section panel ai-dashboard-panel">
+    <div class="ai-dashboard-heading">
       <div>
-        <span class="eyebrow">NEXTECH AI ANALYST</span>
-        <h2>Phân tích doanh thu và tạo báo cáo AI</h2>
-        <p class="muted">So sánh kỳ đang xem với kỳ liền trước và nhận gợi ý từ số liệu bán hàng.</p>
+        <span class="eyebrow">NEXTECH AI OPERATIONS</span>
+        <h2>Trợ lý AI cho quản trị</h2>
+        <p class="muted">Viết prompt để yêu cầu AI báo cáo, kiểm tra tồn kho hoặc đề xuất sale dựa trên dữ liệu cửa hàng.</p>
       </div>
+      <span class="ai-status" th:classappend="${aiEnabled ? 'is-on' : 'is-off'}"
+            th:text="${aiEnabled ? 'Gemini đang bật' : 'AI chưa cấu hình'}">AI status</span>
     </div>
-    <form method="post" th:action="@{/quan-tri/ai/bao-cao}">
+    <form method="post" th:action="@{/quan-tri/ai/hoi}" class="dashboard-ai-form">
       <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-      <input type="hidden" name="period" th:value="${period}">
-      <input type="hidden" name="date" th:value="${filterDate}">
-      <input type="hidden" name="categoryId" th:if="${categoryId != null}" th:value="${categoryId}">
-      <div class="ai-report-actions">
-        <button class="btn btn-orange ai-report-submit" type="submit" th:disabled="${!aiEnabled}">
-          Tạo báo cáo AI cho kỳ đang chọn
-        </button>
-        <span class="ai-report-hint" th:if="${aiEnabled}">Chỉ gọi AI khi Admin bấm nút. Free Tier có giới hạn; không gửi dữ liệu kinh doanh nhạy cảm.</span>
-        <span class="ai-report-hint" th:if="${!aiEnabled}">Chưa cấu hình GEMINI_API_KEY. Thêm GEMINI_API_KEY trong file .env để bật chức năng. Google có thể dùng nội dung Free Tier để cải thiện sản phẩm.</span>
+      <select class="input" name="task">
+        <option value="GENERAL">Phân tích tổng hợp</option>
+        <option value="REPORT">Báo cáo kinh doanh</option>
+        <option value="INVENTORY">Kiểm tra tồn kho</option>
+        <option value="SALE">Đề xuất sale bằng AI</option>
+      </select>
+      <textarea class="input" name="prompt" rows="3" maxlength="2500"
+        placeholder="Ví dụ: Hãy phân tích hàng còn nhiều nhưng tháng trước không bán được và đề xuất chương trình sale phù hợp."></textarea>
+      <div class="dashboard-ai-actions">
+        <button class="btn btn-orange" type="submit" th:disabled="${!aiEnabled}">Gửi prompt cho AI</button>
+        <a class="btn btn-outline" th:href="@{/quan-tri/ai}">Mở trung tâm AI</a>
+        <span class="ai-report-hint" th:if="${!aiEnabled}">Cấu hình GEMINI_API_KEY để sử dụng.</span>
       </div>
     </form>
-  </section>
-
-  <section class="dashboard-section panel">
-    <div class="section-heading"><div><h2>Đơn hàng mới nhất</h2><p class="muted">10 đơn hàng gần đây nhất trên toàn hệ thống.</p></div></div>
-    <div class="tablewrap">
-      <table class="dashboard-table">
-        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Điện thoại</th><th>Tổng tiền</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
-        <tbody>
-          <tr th:each="o : ${orders}">
-            <td th:text="${o.code()}">DH</td><td th:text="${o.customerName()}">Tên</td>
-            <td th:text="${o.phone()}">SĐT</td>
-            <td th:text="${#numbers.formatInteger(o.total(),3,'POINT') + '₫'}">0₫</td>
-            <td><span class="badge" th:text="${o.status()}">Trạng thái</span></td>
-            <td><a class="link" th:href="@{/quan-tri/don-hang/{id}(id=${o.id()})}">Xem chi tiết</a></td>
-          </tr>
-          <tr th:if="${orders.isEmpty()}"><td colspan="6">Chưa có đơn hàng.</td></tr>
-        </tbody>
-      </table>
-    </div>
   </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>

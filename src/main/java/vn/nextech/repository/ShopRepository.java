@@ -14,12 +14,29 @@ import java.util.ArrayList;
 public class ShopRepository {
     private final JdbcTemplate jdbc;
     public ShopRepository(JdbcTemplate jdbc){this.jdbc=jdbc;}
-    private static final RowMapper<Product> PRODUCT=(rs,n)-> new Product(
-        rs.getInt("san_pham_id"), rs.getString("ma_san_pham"), rs.getString("ten_san_pham"),
-        rs.getInt("danh_muc_id"), rs.getString("ten_danh_muc"), rs.getString("mo_ta"),
-        rs.getString("thong_so"), rs.getString("hinh_anh"), rs.getLong("gia_ban"),
-        rs.getInt("so_luong_ton"), rs.getBoolean("noi_bat"), rs.getBoolean("trang_thai"));
-    private static final String COLUMNS = "SELECT p.*, d.ten_danh_muc FROM san_pham p JOIN danh_muc d ON d.danh_muc_id=p.danh_muc_id ";
+    private static final RowMapper<Product> PRODUCT=(rs,n)-> {
+        long originalPrice = rs.getLong("gia_ban");
+        Number percentValue = (Number) rs.getObject("sale_percent_active");
+        Integer percent = percentValue == null ? null : percentValue.intValue();
+        return new Product(
+            rs.getInt("san_pham_id"), rs.getString("ma_san_pham"), rs.getString("ten_san_pham"),
+            rs.getInt("danh_muc_id"), rs.getString("ten_danh_muc"), rs.getString("mo_ta"),
+            rs.getString("thong_so"), rs.getString("hinh_anh"), rs.getLong("gia_ap_dung"),
+            rs.getInt("so_luong_ton"), rs.getBoolean("noi_bat"), rs.getBoolean("trang_thai"),
+            originalPrice, percent);
+    };
+    private static final String HCM_NOW = "DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)";
+    private static final String CURRENT_PRICE = "(CASE WHEN p.phan_tram_giam IS NOT NULL AND p.phan_tram_giam > 0 " +
+        "AND (p.sale_bat_dau IS NULL OR p.sale_bat_dau <= " + HCM_NOW + ") " +
+        "AND (p.sale_ket_thuc IS NULL OR p.sale_ket_thuc >= " + HCM_NOW + ") " +
+        "THEN FLOOR(p.gia_ban * (100 - p.phan_tram_giam) / 100) ELSE p.gia_ban END)";
+    private static final String COLUMNS =
+        "SELECT p.*, d.ten_danh_muc, " + CURRENT_PRICE + " AS gia_ap_dung, " +
+        "(CASE WHEN p.phan_tram_giam > 0 " +
+        "AND (p.sale_bat_dau IS NULL OR p.sale_bat_dau <= " + HCM_NOW + ") " +
+        "AND (p.sale_ket_thuc IS NULL OR p.sale_ket_thuc >= " + HCM_NOW + ") " +
+        "THEN p.phan_tram_giam ELSE NULL END) AS sale_percent_active " +
+        "FROM san_pham p JOIN danh_muc d ON d.danh_muc_id=p.danh_muc_id ";
     public List<Category> categories(){
         return jdbc.query("SELECT * FROM danh_muc WHERE trang_thai=1 ORDER BY thu_tu",(rs,n)->
             new Category(rs.getInt("danh_muc_id"),rs.getString("ma_danh_muc"),
@@ -54,11 +71,11 @@ public class ShopRepository {
             args.add(like);
         }
         if (minPrice != null && minPrice >= 0) {
-            query.append(" AND p.gia_ban>=?");
+            query.append(" AND ").append(CURRENT_PRICE).append(">=?");
             args.add(minPrice);
         }
         if (maxPrice != null && maxPrice >= 0) {
-            query.append(" AND p.gia_ban<=?");
+            query.append(" AND ").append(CURRENT_PRICE).append("<=?");
             args.add(maxPrice);
         }
         return query.toString();
@@ -66,8 +83,8 @@ public class ShopRepository {
 
     private String orderBy(String sort) {
         return switch (sort == null ? "" : sort) {
-            case "gia-tang" -> "p.gia_ban ASC, p.san_pham_id DESC";
-            case "gia-giam" -> "p.gia_ban DESC, p.san_pham_id DESC";
+            case "gia-tang" -> CURRENT_PRICE + " ASC, p.san_pham_id DESC";
+            case "gia-giam" -> CURRENT_PRICE + " DESC, p.san_pham_id DESC";
             case "ten" -> "p.ten_san_pham ASC";
             default -> "p.noi_bat DESC, p.san_pham_id DESC";
         };

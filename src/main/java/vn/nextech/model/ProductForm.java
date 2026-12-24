@@ -17,7 +17,7 @@ public class ProductForm {
     public static ProductForm from(Product p) {
         ProductForm f=new ProductForm(); f.setSku(p.sku()); f.setName(p.name());
         f.setDescription(p.description()); f.setSpecifications(p.specifications());
-        f.setCategoryId(p.categoryId()); f.setPrice(p.price()); f.setStock(p.stock());
+        f.setCategoryId(p.categoryId()); f.setPrice(p.originalPrice()); f.setStock(p.stock());
         f.setFeatured(p.featured()); f.setActive(p.active()); return f;
     }
 }

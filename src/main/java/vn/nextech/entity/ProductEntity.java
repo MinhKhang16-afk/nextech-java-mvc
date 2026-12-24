@@ -1,6 +1,7 @@
 package vn.nextech.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -38,6 +39,21 @@ public class ProductEntity {
     @Column(name = "gia_ban", nullable = false, precision = 12, scale = 0)
     private BigDecimal price;
 
+    @Column(name = "phan_tram_giam")
+    private Integer discountPercent;
+
+    @Column(name = "sale_bat_dau")
+    private LocalDateTime saleStartsAt;
+
+    @Column(name = "sale_ket_thuc")
+    private LocalDateTime saleEndsAt;
+
+    @Formula("(CASE WHEN phan_tram_giam IS NOT NULL AND phan_tram_giam > 0 " +
+             "AND (sale_bat_dau IS NULL OR sale_bat_dau <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)) " +
+             "AND (sale_ket_thuc IS NULL OR sale_ket_thuc >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR)) " +
+             "THEN FLOOR(gia_ban * (100 - phan_tram_giam) / 100) ELSE gia_ban END)")
+    private BigDecimal currentPrice;
+
     @Column(name = "so_luong_ton", nullable = false)
     private Integer stock;
 
@@ -67,6 +83,17 @@ public class ProductEntity {
     public String getSpecifications() { return specifications; }
     public String getImage() { return image; }
     public BigDecimal getPrice() { return price; }
+    public Integer getDiscountPercent() { return discountPercent; }
+    public LocalDateTime getSaleStartsAt() { return saleStartsAt; }
+    public LocalDateTime getSaleEndsAt() { return saleEndsAt; }
+    public BigDecimal getCurrentPrice() { return currentPrice == null ? price : currentPrice; }
+    public Integer getActiveDiscountPercent() {
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        boolean started = saleStartsAt == null || !now.isBefore(saleStartsAt);
+        boolean notEnded = saleEndsAt == null || !now.isAfter(saleEndsAt);
+        return discountPercent != null && discountPercent > 0 && started && notEnded
+            ? discountPercent : null;
+    }
     public Integer getStock() { return stock; }
     public boolean isFeatured() { return featured; }
     public boolean isActive() { return active; }

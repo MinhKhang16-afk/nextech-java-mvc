@@ -1,1 +1,134 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Quản trị sản phẩm')}"></head><body><header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div><main class="container section"><h1 class="admin-title">Quản lý sản phẩm</h1><div th:replace="~{admin/nav :: adminnav}"></div><div class="admin-actions"><h2>Danh sách sản phẩm</h2><div class="record-actions"><a class="btn btn-outline" th:href="@{/quan-tri/xuat-excel/san-pham}">Xuất Excel</a><a class="btn btn-orange" th:href="@{/quan-tri/san-pham/them}">+ Thêm sản phẩm</a></div></div><div class="panel tablewrap"><table><thead><tr><th>Hình</th><th>Mã</th><th>Tên</th><th>Danh mục</th><th>Giá</th><th>Kho</th><th>Hiển thị</th><th></th></tr></thead><tbody><tr th:each="p : ${products}"><td><img class="table-img" th:src="${'/' + p.image()}" alt="Ảnh"></td><td th:text="${p.sku()}">SP</td><td th:text="${p.name()}">Tên</td><td th:text="${p.categoryName()}">Danh mục</td><td th:text="${#numbers.formatInteger(p.price(),3,'POINT') + '₫'}">0₫</td><td th:text="${p.stock()}">0</td><td th:text="${p.active() ? 'Có' : 'Ẩn'}">Có</td><td><a class="link" th:href="@{/quan-tri/san-pham/{id}/sua(id=${p.id()})}">Chỉnh sửa</a></td></tr></tbody></table></div></main><footer th:replace="~{fragments :: footer}"></footer></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý sản phẩm | NEXTECH</title>
+  <link rel="stylesheet" th:href="@{/assets/css/style.css}">
+  <link rel="stylesheet" th:href="@{/assets/css/admin-records.css}">
+  <link rel="stylesheet" th:href="@{/assets/css/admin-inventory.css}">
+</head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: alerts}"></div>
+<main class="container section admin-products-page">
+  <h1 class="admin-title">Quản lý sản phẩm</h1>
+  <div th:replace="~{admin/nav :: adminnav}"></div>
+  <section class="panel product-management-panel">
+    <div class="admin-actions">
+      <div><h2>Danh sách sản phẩm</h2><p class="muted">Giá gốc được giữ nguyên; giá sale do AI đề xuất và Admin xác nhận.</p></div>
+      <div class="record-actions">
+        <a class="btn btn-outline" th:href="@{/quan-tri/xuat-excel/san-pham}">Xuất Excel</a>
+        <a class="btn btn-orange" th:href="@{/quan-tri/san-pham/them}">+ Thêm sản phẩm</a>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Hình</th><th>Mã / Tên</th><th>Danh mục</th><th>Giá gốc</th><th>Giá đang bán</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="p : ${products}">
+            <td><img class="table-img" th:src="${'/' + p.image()}" alt="Ảnh"></td>
+            <td><strong th:text="${p.sku()}">SKU</strong><small class="table-subtext" th:text="${p.name()}">Tên</small></td>
+            <td th:text="${p.categoryName()}">Danh mục</td>
+            <td><strong th:text="${#numbers.formatInteger(p.originalPrice(),3,'POINT') + '₫'}">0₫</strong></td>
+            <td>
+              <div class="admin-product-price">
+                <strong th:text="${#numbers.formatInteger(p.price(),3,'POINT') + '₫'}">0₫</strong>
+                <span class="sale-percent" th:if="${p.discounted()}" th:text="${'-' + p.discountPercent() + '%'}">-15%</span>
+                <del th:if="${p.discounted()}" th:text="${#numbers.formatInteger(p.originalPrice(),3,'POINT') + '₫'}">0₫</del>
+              </div>
+              <form th:if="${p.discounted()}" method="post" th:action="@{/quan-tri/san-pham/{id}/sale/xoa(id=${p.id()})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="btn btn-small" type="submit">Kết thúc sale</button>
+              </form>
+            </td>
+            <td th:classappend="${p.stock() <= 5 ? 'critical-stock-text' : ''}" th:text="${p.stock()}">0</td>
+            <td><span class="badge" th:text="${p.active() ? 'Đang bán' : 'Đã ẩn'}">Đang bán</span></td>
+            <td><a class="link" th:href="@{/quan-tri/san-pham/{id}/sua(id=${p.id()})}">Chỉnh sửa</a></td>
+          </tr>
+          <tr th:if="${products.isEmpty()}"><td colspan="8">Chưa có sản phẩm.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel inventory-management-panel">
+    <div class="section-heading">
+      <div><span class="eyebrow">AI INVENTORY CONTROL</span><h2>Hàng sắp hết – nhập kho nhanh</h2>
+        <p class="muted">Các mặt hàng có tồn kho từ 0 đến 5 được đánh dấu đỏ. Có thể nhập thêm ngay tại đây.</p>
+      </div>
+      <a class="btn btn-outline" th:href="@{/quan-tri/ai}">Nhờ AI kiểm tra kho</a>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Mã / Sản phẩm</th><th>Danh mục</th><th>Tồn hiện tại</th><th>Đã bán tháng trước</th><th>Nhập thêm</th></tr></thead>
+        <tbody>
+          <tr th:each="p : ${lowStockProducts}" class="critical-stock-row">
+            <td><strong th:text="${p.sku()}">SKU</strong><small class="table-subtext" th:text="${p.name()}">Sản phẩm</small></td>
+            <td th:text="${p.categoryName()}">Danh mục</td>
+            <td><span class="stock-critical-badge" th:text="${p.stock() == 0 ? 'HẾT HÀNG' : p.stock() + ' còn lại'}">0</span></td>
+            <td th:text="${p.unitsSoldLastMonth()}">0</td>
+            <td>
+              <form class="quick-restock-form" method="post" th:action="@{/quan-tri/san-pham/{id}/nhap-kho(id=${p.id()})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input class="input" type="number" name="quantity" min="1" max="100000" value="10" aria-label="Số lượng nhập thêm">
+                <button class="btn btn-small btn-orange" type="submit">+ Nhập kho</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${lowStockProducts.isEmpty()}"><td colspan="5">Không có sản phẩm nào sắp hết hàng.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel inventory-management-panel">
+    <div class="section-heading">
+      <div><span class="eyebrow">SLOW-MOVING PRODUCTS</span><h2>Hàng còn tồn nhưng không bán trong tháng trước</h2>
+        <p class="muted">Được xác định bằng dữ liệu đơn hàng tháng liền trước, không suy đoán số ngày tồn kho.</p>
+      </div>
+      <a class="btn btn-orange" th:href="@{/quan-tri/ai}">AI đề xuất sale</a>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Mã / Sản phẩm</th><th>Danh mục</th><th>Tồn hiện tại</th><th>Đã bán tháng trước</th><th>Giá gốc</th><th>Sale hiện tại</th></tr></thead>
+        <tbody>
+          <tr th:each="p : ${stagnantProducts}">
+            <td><strong th:text="${p.sku()}">SKU</strong><small class="table-subtext" th:text="${p.name()}">Sản phẩm</small></td>
+            <td th:text="${p.categoryName()}">Danh mục</td>
+            <td th:text="${p.stock()}">0</td>
+            <td><span class="stagnant-label">0 bán ra</span></td>
+            <td th:text="${#numbers.formatInteger(p.originalPrice(),3,'POINT') + '₫'}">0₫</td>
+            <td th:text="${p.discountPercent() == null ? 'Chưa sale' : p.discountPercent() + '%'}">Chưa sale</td>
+          </tr>
+          <tr th:if="${stagnantProducts.isEmpty()}"><td colspan="6">Không có sản phẩm tồn đọng theo dữ liệu tháng trước.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel product-management-panel">
+    <div class="section-heading">
+      <div><span class="eyebrow">BEST SELLERS</span><h2>Top 10 sản phẩm bán chạy</h2>
+        <p class="muted">Xếp theo số lượng bán trong lịch sử đơn hàng không bị hủy.</p>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Sản phẩm</th><th>Danh mục</th><th>Số lượng bán</th><th>Doanh thu đơn hoàn tất</th></tr></thead>
+        <tbody>
+          <tr th:each="p,stat : ${topProducts}">
+            <td th:text="${stat.count}">1</td>
+            <td th:text="${p.name()}">Tên sản phẩm</td>
+            <td th:text="${p.category()}">Danh mục</td>
+            <td th:text="${p.quantity()}">0</td>
+            <td><strong th:text="${#numbers.formatInteger(p.revenue(),3,'POINT') + '₫'}">0₫</strong></td>
+          </tr>
+          <tr th:if="${topProducts.isEmpty()}"><td colspan="5">Chưa có dữ liệu bán hàng.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

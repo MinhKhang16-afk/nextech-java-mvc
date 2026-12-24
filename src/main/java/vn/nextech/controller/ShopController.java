@@ -70,8 +70,8 @@ public class ShopController {
         }
 
         Sort pageableSort = switch (sort) {
-            case "gia-tang" -> Sort.by(Sort.Order.asc("price"), Sort.Order.desc("id"));
-            case "gia-giam" -> Sort.by(Sort.Order.desc("price"), Sort.Order.desc("id"));
+            case "gia-tang" -> Sort.by(Sort.Order.asc("currentPrice"), Sort.Order.desc("id"));
+            case "gia-giam" -> Sort.by(Sort.Order.desc("currentPrice"), Sort.Order.desc("id"));
             case "ten" -> Sort.by(Sort.Order.asc("name"));
             default -> Sort.by(Sort.Order.desc("featured"), Sort.Order.desc("id"));
         };

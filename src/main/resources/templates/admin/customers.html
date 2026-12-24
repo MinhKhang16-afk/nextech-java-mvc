@@ -6,6 +6,7 @@
   <title>Quản lý khách hàng | NEXTECH</title>
   <link rel="stylesheet" th:href="@{/assets/css/style.css}">
   <link rel="stylesheet" th:href="@{/assets/css/admin-records.css}">
+  <link rel="stylesheet" th:href="@{/assets/css/admin-customers.css}">
 </head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
@@ -17,7 +18,44 @@
   <div class="stats">
     <div><span>Tổng tài khoản đăng ký</span><strong th:text="${totalAccounts}">0</strong></div>
     <div><span>Đang hoạt động</span><strong th:text="${activeAccounts}">0</strong></div>
+    <div><span>Đăng ký trong tháng này</span><strong th:text="${newCustomersThisMonth}">0</strong></div>
   </div>
+
+  <section class="customer-insight-grid">
+    <article class="panel customer-insight-panel">
+      <div class="section-heading">
+        <div><h2>Top 10 khách hàng</h2><p class="muted">Xếp hạng theo tổng chi tiêu đơn hàng đã hoàn tất trên toàn hệ thống.</p></div>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>#</th><th>Khách hàng</th><th>Liên hệ</th><th>Số đơn</th><th>Tổng chi tiêu</th></tr></thead>
+          <tbody>
+            <tr th:each="c,stat : ${topCustomers}">
+              <td th:text="${stat.count}">1</td>
+              <td th:text="${c.name()}">Tên khách hàng</td>
+              <td th:text="${c.contact()}">Liên hệ</td>
+              <td th:text="${c.orderCount()}">0</td>
+              <td><strong th:text="${#numbers.formatInteger(c.totalSpent(),3,'POINT') + '₫'}">0₫</strong></td>
+            </tr>
+            <tr th:if="${topCustomers.isEmpty()}"><td colspan="5">Chưa có dữ liệu chi tiêu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <article class="panel customer-insight-panel">
+      <div class="section-heading">
+        <div><h2>Sinh nhật trong tháng</h2><p class="muted" th:text="${'Tháng ' + #temporals.format(selectedMonth,'MM/yyyy')}">Tháng hiện tại</p></div>
+        <span class="badge" th:text="${birthdays.size() + ' thành viên'}">0 thành viên</span>
+      </div>
+      <div class="customer-birthday-list" th:if="${!birthdays.isEmpty()}">
+        <div th:each="b : ${birthdays}">
+          <span class="birthday-date" th:text="${#temporals.format(b.birthDate(),'dd/MM')}">01/01</span>
+          <div><strong th:text="${b.name()}">Tên khách</strong><small th:text="${b.email()}">email</small></div>
+        </div>
+      </div>
+      <p class="empty-state" th:if="${birthdays.isEmpty()}">Không có thành viên có ngày sinh trong tháng này.</p>
+    </article>
+  </section>
 
   <div class="panel">
     <div class="admin-actions">

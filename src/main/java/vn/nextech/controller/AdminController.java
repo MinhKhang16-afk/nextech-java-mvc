@@ -17,6 +17,9 @@ import vn.nextech.model.RevenueAiSnapshot;
 import vn.nextech.service.AIAnalyticsService;
 import vn.nextech.service.StatisticsService;
 import vn.nextech.repository.OrderRepository;
+import vn.nextech.repository.AdminAnalyticsRepository;
+import vn.nextech.service.InventoryManagementService;
+import vn.nextech.model.DashboardStatusPoint;
 import vn.nextech.repository.ShopRepository;
 import vn.nextech.service.ImageService;
 import vn.nextech.service.MarkdownReportRenderer;
@@ -42,12 +45,16 @@ public class AdminController {
     private final StatisticsService statistics;
     private final AIAnalyticsService aiReports;
     private final MarkdownReportRenderer markdownReportRenderer;
+    private final AdminAnalyticsRepository analytics;
+    private final InventoryManagementService inventory;
 
     public AdminController(OrderRepository orders, OrderService orderService,
                            ShopRepository products, ImageService images,
                            StatisticsService statistics,
                            AIAnalyticsService aiReports,
-                           MarkdownReportRenderer markdownReportRenderer) {
+                           MarkdownReportRenderer markdownReportRenderer,
+                           AdminAnalyticsRepository analytics,
+                           InventoryManagementService inventory) {
         this.orders = orders;
         this.orderService = orderService;
         this.products = products;
@@ -55,6 +62,8 @@ public class AdminController {
         this.statistics = statistics;
         this.aiReports = aiReports;
         this.markdownReportRenderer = markdownReportRenderer;
+        this.analytics = analytics;
+        this.inventory = inventory;
     }
 
     @GetMapping({"", "/"})
@@ -94,17 +103,22 @@ public class AdminController {
         m.addAttribute("customerCount", stats.customerCount());
         m.addAttribute("customerAccountCount", stats.customerAccountCount());
         m.addAttribute("newCustomers", stats.newCustomers());
-        m.addAttribute("birthdays", stats.birthdays());
-
         m.addAttribute("productCount", stats.productCount());
         m.addAttribute("sellingProductCount", stats.sellingProductCount());
         m.addAttribute("lowStockCount", stats.lowStockCount());
         m.addAttribute("outOfStockCount", stats.outOfStockCount());
 
         m.addAttribute("revenueChart", stats.revenueChart());
-        m.addAttribute("topProducts", stats.topProducts());
-        m.addAttribute("topCustomers", stats.topCustomers());
-        m.addAttribute("orders", orders.all().stream().limit(10).toList());
+        long maxStatus = Math.max(1L, Math.max(stats.waitingOrders(),
+            Math.max(stats.confirmedOrders(), Math.max(stats.shippingOrders(),
+            Math.max(stats.completedOrders(), stats.cancelledOrders())))));
+        m.addAttribute("orderStatusChart", List.of(
+            new DashboardStatusPoint("Chờ xác nhận", stats.waitingOrders(), chartPercent(stats.waitingOrders(), maxStatus), "pending"),
+            new DashboardStatusPoint("Đã xác nhận", stats.confirmedOrders(), chartPercent(stats.confirmedOrders(), maxStatus), "confirmed"),
+            new DashboardStatusPoint("Đang giao", stats.shippingOrders(), chartPercent(stats.shippingOrders(), maxStatus), "shipping"),
+            new DashboardStatusPoint("Hoàn thành", stats.completedOrders(), chartPercent(stats.completedOrders(), maxStatus), "completed"),
+            new DashboardStatusPoint("Đã hủy", stats.cancelledOrders(), chartPercent(stats.cancelledOrders(), maxStatus), "cancelled")
+        ));
         m.addAttribute("aiEnabled", aiReports.isEnabled());
 
         return "admin/dashboard";
@@ -258,7 +272,40 @@ public class AdminController {
     @GetMapping("/san-pham")
     public String products(Model m) {
         m.addAttribute("products", products.allAdmin());
+        LocalDateTime allTimeFrom = LocalDateTime.of(2000, 1, 1, 0, 0);
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        m.addAttribute("topProducts", analytics.bestSellingProducts(allTimeFrom, now.plusSeconds(1), null));
+        List<vn.nextech.model.InventoryProduct> inventoryRows = inventory.overview();
+        m.addAttribute("inventoryProducts", inventoryRows);
+        m.addAttribute("lowStockProducts", inventoryRows.stream()
+            .filter(vn.nextech.model.InventoryProduct::lowStock).toList());
+        m.addAttribute("stagnantProducts", inventoryRows.stream()
+            .filter(vn.nextech.model.InventoryProduct::stagnant).toList());
         return "admin/products";
+    }
+
+    @PostMapping("/san-pham/{id}/nhap-kho")
+    public String restockProduct(@PathVariable int id,
+                                 @RequestParam int quantity,
+                                 RedirectAttributes flash) {
+        try {
+            inventory.restock(id, quantity);
+            flash.addFlashAttribute("message", "Đã nhập thêm " + quantity + " sản phẩm vào kho.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/san-pham";
+    }
+
+    @PostMapping("/san-pham/{id}/sale/xoa")
+    public String clearProductSale(@PathVariable int id, RedirectAttributes flash) {
+        try {
+            inventory.clearDiscount(id);
+            flash.addFlashAttribute("message", "Đã kết thúc chương trình sale của sản phẩm.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/san-pham";
     }
 
     @GetMapping("/san-pham/them")
@@ -311,6 +358,10 @@ public class AdminController {
             products.findById(id).ifPresent(p -> m.addAttribute("currentImage", p.image()));
         }
         return "admin/product-form";
+    }
+
+    private int chartPercent(long value, long max) {
+        return value <= 0 ? 0 : Math.max(4, (int) Math.round(value * 100.0 / max));
     }
 
     private String validate(ProductForm f) {

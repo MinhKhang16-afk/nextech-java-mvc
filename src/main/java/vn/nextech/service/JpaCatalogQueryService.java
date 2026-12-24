@@ -44,10 +44,12 @@ public class JpaCatalogQueryService {
             entity.getDescription(),
             entity.getSpecifications(),
             entity.getImage(),
-            entity.getPrice().longValueExact(),
+            entity.getCurrentPrice().longValueExact(),
             entity.getStock(),
             entity.isFeatured(),
-            entity.isActive()
+            entity.isActive(),
+            entity.getPrice().longValueExact(),
+            entity.getActiveDiscountPercent()
         );
     }
 }

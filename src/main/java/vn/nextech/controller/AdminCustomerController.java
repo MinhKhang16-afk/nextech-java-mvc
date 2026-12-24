@@ -10,17 +10,23 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.nextech.model.AdminCustomerForm;
 import vn.nextech.repository.AdminCustomerRepository;
+import vn.nextech.repository.AdminAnalyticsRepository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Controller
 @RequestMapping("/quan-tri/tai-khoan")
 public class AdminCustomerController {
     private static final int PAGE_SIZE = 20;
     private final AdminCustomerRepository customers;
+    private final AdminAnalyticsRepository analytics;
 
-    public AdminCustomerController(AdminCustomerRepository customers) {
+    public AdminCustomerController(AdminCustomerRepository customers,
+                                   AdminAnalyticsRepository analytics) {
         this.customers = customers;
+        this.analytics = analytics;
     }
 
     @GetMapping
@@ -51,6 +57,16 @@ public class AdminCustomerController {
         model.addAttribute("pageSize", PAGE_SIZE);
         model.addAttribute("startNumber", total == 0 ? 0 : page * PAGE_SIZE + 1);
         model.addAttribute("endNumber", Math.min((page + 1) * PAGE_SIZE, total));
+
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate monthStart = today.withDayOfMonth(1);
+        LocalDate nextMonth = monthStart.plusMonths(1);
+        LocalDateTime allTimeFrom = LocalDateTime.of(2000, 1, 1, 0, 0);
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        model.addAttribute("newCustomersThisMonth", analytics.newCustomers(monthStart, nextMonth));
+        model.addAttribute("birthdays", analytics.birthdaysInMonth(today.getMonthValue()));
+        model.addAttribute("topCustomers", analytics.topCustomers(allTimeFrom, now.plusSeconds(1), null));
+        model.addAttribute("selectedMonth", today);
         return "admin/customers";
     }
 

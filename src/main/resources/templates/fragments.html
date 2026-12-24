@@ -36,11 +36,21 @@
   <div th:if="${error}" class="alert bad" th:text="${error}">Có lỗi</div>
 </div>
 <article th:fragment="card(p)" class="product-card">
-  <a class="product-pic" th:href="@{/san-pham/{id}(id=${p.id()})}"><img th:src="${'/' + p.image()}" th:alt="${p.name()}" loading="lazy"><span th:if="${p.featured()}" class="featured-tag">Nổi bật</span></a>
+  <a class="product-pic" th:href="@{/san-pham/{id}(id=${p.id()})}">
+    <img th:src="${'/' + p.image()}" th:alt="${p.name()}" loading="lazy">
+    <span th:if="${p.featured()}" class="featured-tag">Nổi bật</span>
+    <span th:if="${p.discounted()}" class="sale-ribbon" th:text="${'-' + p.discountPercent() + '%'}">-15%</span>
+  </a>
   <div class="product-text"><p class="category-label" th:text="${p.categoryName()}">Danh mục</p>
     <a class="product-name" th:href="@{/san-pham/{id}(id=${p.id()})}" th:text="${p.name()}">Tên sản phẩm</a>
     <p class="description" th:text="${p.description()}">Mô tả</p>
-    <div class="product-bottom"><strong class="price" th:text="${#numbers.formatInteger(p.price(),3,'POINT') + '₫'}">0₫</strong><small th:text="${p.stock() > 0 ? 'Còn ' + p.stock() + ' sản phẩm' : 'Hết hàng'}">Tồn kho</small></div>
+    <div class="product-bottom">
+      <div class="product-price-stack">
+        <strong class="price" th:text="${#numbers.formatInteger(p.price(),3,'POINT') + '₫'}">0₫</strong>
+        <del class="original-price" th:if="${p.discounted()}" th:text="${#numbers.formatInteger(p.originalPrice(),3,'POINT') + '₫'}">0₫</del>
+      </div>
+      <small th:text="${p.stock() > 0 ? 'Còn ' + p.stock() + ' sản phẩm' : 'Hết hàng'}">Tồn kho</small>
+    </div>
     <form th:action="@{/gio-hang/them}" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="id" th:value="${p.id()}"><button type="submit" class="btn btn-dark block" th:disabled="${p.stock() == 0}" th:text="${p.stock() > 0 ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng'}">Thêm vào giỏ</button></form>
   </div>
 </article>

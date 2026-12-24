@@ -35,8 +35,8 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, Integ
                    or lower(p.name) like lower(concat('%', :keyword, '%'))
                    or lower(coalesce(p.description, '')) like lower(concat('%', :keyword, '%')))
               and (:categoryId is null or c.id = :categoryId)
-              and (:minPrice is null or p.price >= :minPrice)
-              and (:maxPrice is null or p.price <= :maxPrice)
+              and (:minPrice is null or p.currentPrice >= :minPrice)
+              and (:maxPrice is null or p.currentPrice <= :maxPrice)
             """,
         countQuery = """
             select count(p)
@@ -48,8 +48,8 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, Integ
                    or lower(p.name) like lower(concat('%', :keyword, '%'))
                    or lower(coalesce(p.description, '')) like lower(concat('%', :keyword, '%')))
               and (:categoryId is null or c.id = :categoryId)
-              and (:minPrice is null or p.price >= :minPrice)
-              and (:maxPrice is null or p.price <= :maxPrice)
+              and (:minPrice is null or p.currentPrice >= :minPrice)
+              and (:maxPrice is null or p.currentPrice <= :maxPrice)
             """
     )
     Page<ProductEntity> searchCatalog(

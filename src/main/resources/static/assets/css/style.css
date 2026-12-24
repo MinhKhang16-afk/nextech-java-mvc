@@ -466,3 +466,15 @@ body.home-page{
   .loyalty-tier-benefits p{grid-column:auto}
   .loyalty-birthday-notice{align-items:flex-start;padding:14px}
 }
+
+
+/* AI-managed product sale presentation */
+.product-pic{position:relative}
+.sale-ribbon{position:absolute;top:12px;right:12px;z-index:2;display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:7px;background:#d93232;color:#fff;font-size:12px;font-weight:900;letter-spacing:.2px;box-shadow:0 4px 12px rgba(178,30,30,.2)}
+.product-price-stack{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.original-price{color:#8a98a8;font-size:12px;font-weight:600;text-decoration:line-through}
+.product-bottom .price{font-size:19px}
+.detail-price-block{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}
+.detail-price-block .detail-price{margin:0}
+.detail-original-price{font-size:17px}
+.detail-sale-ribbon{position:static;box-shadow:none}
