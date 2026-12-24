@@ -56,10 +56,10 @@ Set:
 - `APP_PUBLIC_BASE_URL=http://YOUR_EC2_PUBLIC_IP` for the temporary IP-based demo.
 - `SESSION_COOKIE_SECURE=false` while the site is HTTP-only.
 - `MAIL_ENABLED=false` until SMTP is configured.
-- `SPRING_AI_MODEL_CHAT=none` until a Gemini key is configured.
+- Leave `GEMINI_API_KEY` empty to keep AI disabled (the production Compose file automatically leaves Spring AI's ChatClient and provider auto-configuration off).
 - `THYMELEAF_CACHE=true` for the production runtime.
 
-When a domain and HTTPS are configured, update `APP_PUBLIC_BASE_URL` to the HTTPS origin and set `SESSION_COOKIE_SECURE=true`. Do not use password-reset email over plain HTTP with real customer accounts.
+When a domain and HTTPS are configured, update `APP_PUBLIC_BASE_URL` to the HTTPS origin and set `SESSION_COOKIE_SECURE=true`. To enable Gemini, add a valid `GEMINI_API_KEY` to `.env`; Compose automatically selects the Google GenAI provider and enables the ChatClient. Do not use password-reset email over plain HTTP with real customer accounts.
 
 ## Start and verify
 
