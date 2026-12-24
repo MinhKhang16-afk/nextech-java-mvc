@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Trang chủ')}"></head>
-<body><header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div>
+<body class="home-page"><header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div>
 <main>
   <section class="container hero"><div class="hero-copy"><span class="eyebrow">KHÁM PHÁ THẾ GIỚI CÔNG NGHỆ</span><h1>Thiết bị xịn.<br><em>Giá cực êm.</em></h1><p>Điện thoại, laptop, cáp sạc, USB và hàng trăm phụ kiện tiện ích. Chọn sản phẩm yêu thích và đặt hàng chỉ trong vài bước.</p><div class="button-row"><a th:href="@{/san-pham}" class="btn btn-orange">Mua sắm ngay →</a><a th:href="@{/san-pham(danh_muc=1)}" class="btn btn-ghost">Xem điện thoại</a></div><div class="hero-benefits"><span>✓ 6 danh mục</span><span>✓ 20 sản phẩm mẫu</span><span>✓ COD tiện lợi</span></div></div><div class="hero-visual"><img th:src="@{/assets/img/products/DT003.svg}" alt="Minh họa smartphone"><div class="floating-label">SPRING BOOT <b>JAVA MVC</b></div></div></section>
   <div class="container perks"><div>🚚 <strong>Đặt hàng đơn giản</strong><small>Chỉ cần điền thông tin giao hàng</small></div><div>🛡️ <strong>MySQL lưu đơn</strong><small>Thông tin gửi về hệ thống quản trị</small></div><div>💻 <strong>Công nghệ đa dạng</strong><small>Điện thoại · Laptop · Phụ kiện</small></div></div>

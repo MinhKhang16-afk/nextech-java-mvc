@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đổi trả và bảo hành | NEXTECH</title><link rel="stylesheet" th:href="@{/assets/css/style.css}"><link rel="stylesheet" th:href="@{/assets/css/admin-records.css}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div>
+<main class="container section">
+  <span class="eyebrow">NEXTECH ADMIN / AFTER-SALES</span><h1 class="admin-title">Yêu cầu đổi trả / bảo hành</h1>
+  <div th:replace="~{admin/nav :: adminnav}"></div>
+  <section class="panel">
+    <p class="muted">Chỉ yêu cầu thuộc đơn đã hoàn tất mới được tiếp nhận. Admin kiểm tra hàng thực tế trước khi nhập lại kho hoặc ghi nhận xử lý hoàn tiền/đổi hàng.</p>
+    <div class="tablewrap"><table class="records-table">
+      <thead><tr><th>Đơn hàng</th><th>Sản phẩm</th><th>Loại / Số lượng</th><th>Lý do khách hàng</th><th>Trạng thái</th><th>Ngày gửi</th><th>Xử lý</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${requests}">
+          <td><a class="link" th:href="@{/quan-tri/don-hang/{id}(id=${r.orderId()})}" th:text="${r.orderCode()}">DH...</a></td>
+          <td th:text="${r.productName()}">Sản phẩm</td>
+          <td><strong th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi trả</strong><small class="table-subtext" th:text="${'Số lượng: ' + r.quantity()}">1</small></td>
+          <td th:text="${r.reason()}">Lý do</td>
+          <td><strong th:text="${r.status()}">CHO_DUYET</strong><small class="table-subtext" th:if="${r.adminNote() != null}" th:text="${r.adminNote()}">Ghi chú</small><small class="table-subtext" th:if="${r.restocked()}">Đã nhập lại kho</small></td>
+          <td th:text="${#temporals.format(r.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+          <td style="min-width:210px">
+            <div th:if="${r.status() == 'CHO_DUYET'}">
+              <form method="post" th:action="@{/quan-tri/doi-tra/{id}/duyet(id=${r.id()})}" style="margin-bottom:8px"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input class="input" name="note" maxlength="500" placeholder="Ghi chú (không bắt buộc)"><button class="btn btn-small btn-orange" type="submit">Duyệt yêu cầu</button></form>
+              <form method="post" th:action="@{/quan-tri/doi-tra/{id}/tu-choi(id=${r.id()})}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input class="input" name="note" maxlength="500" placeholder="Lý do từ chối" required><button class="btn btn-small btn-outline" type="submit">Từ chối</button></form>
+            </div>
+            <form th:if="${r.status() == 'DA_DUYET'}" method="post" th:action="@{/quan-tri/doi-tra/{id}/nhan-hang(id=${r.id()})}">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+              <label style="display:block;font-size:12px;margin-bottom:8px"><input type="checkbox" name="restock" value="true"> Sản phẩm đủ điều kiện nhập lại kho</label>
+              <input class="input" name="note" maxlength="500" placeholder="Ghi chú tình trạng nhận hàng"><button class="btn btn-small btn-orange" type="submit">Xác nhận đã nhận hàng</button>
+            </form>
+            <div th:if="${r.status() == 'DA_NHAN_HANG'}">
+              <form th:if="${r.requestType() == 'DOI_TRA'}" method="post" th:action="@{/quan-tri/doi-tra/{id}/hoan-tien(id=${r.id()})}" style="margin-bottom:8px"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input class="input" name="note" maxlength="500" placeholder="Mã giao dịch / ghi chú hoàn tiền"><button class="btn btn-small btn-orange" type="submit">Ghi nhận đã hoàn tiền</button></form>
+              <form method="post" th:action="@{/quan-tri/doi-tra/{id}/doi-hang(id=${r.id()})}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input class="input" name="note" maxlength="500" placeholder="Thông tin sản phẩm đổi"><button class="btn btn-small btn-outline" type="submit">Ghi nhận đã đổi hàng</button></form>
+              <small class="table-subtext">Hoàn tiền cần được thực hiện bên ngoài trước khi bấm xác nhận.</small>
+            </div>
+            <span class="muted" th:if="${r.status() == 'TU_CHOI' or r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_DOI_HANG'}">Đã xử lý</span>
+          </td>
+        </tr>
+        <tr th:if="${requests.isEmpty()}"><td colspan="7">Chưa có yêu cầu đổi trả hoặc bảo hành.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main><footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

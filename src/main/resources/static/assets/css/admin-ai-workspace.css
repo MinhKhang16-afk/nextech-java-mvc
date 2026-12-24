@@ -1,0 +1,65 @@
+.ai-workspace{max-width:1180px}
+.ai-prompt-panel,.ai-result-panel,.ai-safety-note{padding:22px;margin-top:20px}
+.ai-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}
+.ai-panel-heading h2,.ai-result-panel h2,.ai-safety-note h2{margin:5px 0;color:#204d77;font-size:19px}
+.ai-status{border-radius:99px;padding:8px 12px;font-size:11px;font-weight:800}
+.ai-status.is-on{background:#eaf7ef;color:#237447}
+.ai-status.is-off{background:#fff2ec;color:#a94d2d}
+.ai-prompt-panel form{display:grid;gap:15px}
+.ai-prompt-panel label{display:grid;gap:7px;color:#294f73;font-size:13px;font-weight:800}
+.ai-prompt-input{min-height:145px;resize:vertical;line-height:1.65}
+.ai-prompt-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.ai-prompt-footer small{max-width:620px;color:#73849a;font-size:11px;line-height:1.6}
+.ai-result-content{line-height:1.75;color:#354e66}
+.ai-result-content h2,.ai-result-content h3{margin-top:22px;color:#1c4c77}
+.ai-result-content table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}
+.ai-result-content th,.ai-result-content td{padding:9px 11px;border:1px solid #e1e9f2;text-align:left}
+.ai-result-content th{background:#edf4fb;color:#1c4c77}
+.ai-result-content ul,.ai-result-content ol{padding-left:22px}
+.apply-sale-form{display:grid;gap:7px;min-width:110px}
+.apply-sale-form label{display:grid;gap:4px;font-size:10px;color:#60758a}
+.sale-percent{color:#c63c35}
+.ai-safety-note{background:#f6f9fc}
+.ai-safety-note ul{margin:10px 0 0;padding-left:21px;color:#63778d;font-size:12px;line-height:1.8}
+@media(max-width:650px){.ai-prompt-panel,.ai-result-panel,.ai-safety-note{padding:16px}.ai-panel-heading{align-items:flex-start;flex-direction:column}.ai-prompt-footer{align-items:flex-start;flex-direction:column}}
+
+
+/* Batch AI sales approval */
+.bulk-sale-form{display:grid;gap:15px;margin:18px 0 22px;padding:18px;border:1px solid #f0d2c3;border-left:4px solid #e9783e;border-radius:13px;background:linear-gradient(120deg,#fff8f3 0%,#fff 80%)}
+.bulk-sale-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.bulk-sale-heading>div{display:grid;gap:5px}
+.bulk-sale-heading strong{color:#244e73;font-size:14px}
+.bulk-sale-heading small{color:#718198;font-size:11px;line-height:1.5}
+.bulk-sale-limit{padding:6px 9px;border-radius:99px;background:#fff0e7;color:#bd5b31;font-size:10px;font-weight:900;white-space:nowrap}
+.bulk-sale-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bulk-sale-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid #e5ebf2;border-radius:9px;background:#fff;cursor:pointer}
+.bulk-sale-item input{width:16px;height:16px;accent-color:#df6d38;flex:0 0 auto}
+.bulk-sale-item-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3c5873;font-size:11px;font-weight:700}
+.bulk-sale-item strong{color:#c63c35;font-size:11px;white-space:nowrap}
+.bulk-sale-actions{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.bulk-sale-actions label{display:grid;gap:6px;min-width:150px;color:#294f73;font-size:11px;font-weight:800}
+.bulk-sale-actions .input{min-width:145px}
+.bulk-sale-footnote{margin:0;color:#78879a;font-size:10px;line-height:1.6}
+.individual-sale-title{margin:22px 0 12px;color:#204d77;font-size:15px}
+@media(max-width:650px){.bulk-sale-form{padding:14px}.bulk-sale-heading{flex-direction:column}.bulk-sale-items{grid-template-columns:1fr}.bulk-sale-actions{align-items:stretch;flex-direction:column}.bulk-sale-actions label,.bulk-sale-actions .input{width:100%}}
+
+
+/* Administrator-controlled discount selection */
+.bulk-sale-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.bulk-sale-choice{display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer}
+.bulk-sale-choice input{width:16px;height:16px;accent-color:#df6d38;flex:0 0 auto}
+.bulk-sale-percent{display:grid;gap:4px;color:#294f73;font-size:10px;font-weight:800}
+.bulk-sale-percent .input{width:88px;min-width:88px;padding:6px;font-size:11px}
+.ai-percent-hint{grid-column:2;color:#7b8998;font-size:9px;text-align:right}
+.apply-sale-form>label{display:grid;gap:4px;font-size:10px;color:#60758a}
+.manual-single-sale-form{display:grid;gap:6px;min-width:105px}
+.manual-single-sale-form .input{min-width:90px;padding:7px;font-size:11px}
+.manual-bulk-sale-panel{margin-top:20px;padding:22px}
+.manual-bulk-sale-panel h2{margin:5px 0;color:#204d77;font-size:19px}
+.manual-sale-range{display:inline-flex;align-items:center;padding:7px 11px;border-radius:99px;background:#edf4fb;color:#23577f;font-size:11px;font-weight:900;white-space:nowrap}
+.manual-bulk-sale-table input[type=checkbox]{width:17px;height:17px;accent-color:#df6d38}
+.manual-sale-percent{min-width:90px;max-width:125px}
+.manual-bulk-sale-actions{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:16px}
+.manual-bulk-sale-actions label{display:grid;gap:6px;min-width:130px;color:#294f73;font-size:11px;font-weight:800}
+.manual-bulk-sale-actions p{flex:1;min-width:230px;margin:0;font-size:11px;line-height:1.5}
+@media(max-width:650px){.manual-bulk-sale-panel{padding:15px}.manual-bulk-sale-actions{align-items:stretch;flex-direction:column}.manual-bulk-sale-actions label,.manual-bulk-sale-actions button{width:100%}.bulk-sale-item{grid-template-columns:minmax(0,1fr) auto}}

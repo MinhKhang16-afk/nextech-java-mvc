@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Kiểm duyệt đánh giá')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container section">
+  <span class="eyebrow">NEXTECH ADMIN</span>
+  <h1 class="admin-title">Kiểm duyệt đánh giá sản phẩm</h1>
+  <div th:replace="~{admin/nav :: adminnav}"></div>
+  <div th:replace="~{fragments :: alerts}"></div>
+  <section class="panel review-schema-warning" th:if="${reviewSchemaMissing == true}">
+    <h2>Chưa khởi tạo bảng đánh giá</h2>
+    <p>
+      Trang kiểm duyệt đã chạy được, nhưng database hiện tại chưa có bảng
+      <strong>danh_gia_san_pham</strong>. Đây thường là do database volume đã tồn tại
+      trước khi thêm tính năng đánh giá; các file trong
+      <code>/docker-entrypoint-initdb.d</code> không tự chạy lại trên volume cũ.
+    </p>
+    <p><strong>Cách khắc phục an toàn:</strong> sao lưu database trước, sau đó chạy migration:</p>
+    <pre class="review-migration-command"><code>docker compose exec -T db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' &lt; sql/upgrade_product_reviews.sql</code></pre>
+    <p class="note">
+      Migration này tạo bảng đánh giá và khóa liên kết; không xóa đơn hàng, khách hàng hoặc sản phẩm hiện có.
+    </p>
+  </section>
+
+  <div class="panel" th:if="${reviewSchemaMissing != true and #lists.isEmpty(reviews)}">
+    Chưa có đánh giá nào đang chờ kiểm duyệt.
+  </div>
+  <div class="panel tablewrap" th:unless="${reviewSchemaMissing == true or #lists.isEmpty(reviews)}">
+    <table>
+      <thead>
+        <tr><th>Sản phẩm</th><th>Khách hàng / Đơn hàng</th><th>Đánh giá</th><th>Nội dung</th><th>Ngày gửi</th><th>Thao tác</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="review : ${reviews}">
+          <td>
+            <strong th:text="${review.productName()}">Tên sản phẩm</strong>
+            <small class="muted" th:text="${review.orderCode()}">DH...</small>
+          </td>
+          <td th:text="${review.customerName()}">Khách hàng</td>
+          <td><strong th:text="${review.rating() + '/5'}">5/5</strong></td>
+          <td>
+            <strong th:text="${review.title()}">Tiêu đề</strong>
+            <p th:text="${review.content()}">Nội dung đánh giá</p>
+          </td>
+          <td th:text="${#temporals.format(review.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+          <td>
+            <div class="review-actions">
+              <form th:action="@{/quan-tri/danh-gia/{id}/duyet(id=${review.id()})}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="btn btn-small btn-orange" type="submit">Duyệt</button>
+              </form>
+              <form th:action="@{/quan-tri/danh-gia/{id}/tu-choi(id=${review.id()})}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input name="note" maxlength="255" placeholder="Lý do (không bắt buộc)" class="input">
+                <button class="btn btn-small btn-outline" type="submit">Từ chối</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

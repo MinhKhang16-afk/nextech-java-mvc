@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Theo dõi đơn hàng')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: alerts}"></div>
+<main class="container section">
+  <span class="eyebrow">NEXTECH MEMBER / ĐƠN HÀNG</span>
+  <h1 class="admin-title" th:text="'Theo dõi đơn hàng ' + ${order.code()}">Theo dõi đơn hàng</h1>
+  <div class="panel">
+    <h2>Thông tin giao hàng</h2>
+    <dl class="account-detail">
+      <dt>Người nhận</dt><dd th:text="${order.customerName()}">Khách hàng</dd>
+      <dt>Điện thoại</dt><dd th:text="${order.phone()}">0900000000</dd>
+      <dt>Địa chỉ</dt><dd th:text="${order.address()}">Địa chỉ</dd>
+      <dt>Ngày đặt</dt><dd th:text="${#temporals.format(order.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</dd>
+      <dt>Tổng tiền</dt><dd th:text="${#numbers.formatInteger(order.total(),3,'POINT') + '₫'}">0₫</dd>
+      <dt>Thanh toán</dt><dd th:text="${order.paymentStatus() == 'DA_THANH_TOAN' ? 'Đã thanh toán' : (order.paymentMethod() == 'COD' ? 'Thanh toán khi nhận hàng' : 'Chờ xác nhận chuyển khoản')}">COD</dd>
+    </dl>
+  </div>
+  <div class="panel" style="margin-top:22px">
+    <h2>Lộ trình xử lý đơn hàng</h2>
+    <p class="muted">Trạng thái được cập nhật khi cửa hàng xác nhận và chuyển đơn sang từng bước vận chuyển. Đây là tiến trình theo trạng thái, không phải GPS trực tiếp của shipper.</p>
+    <ol class="order-timeline" th:if="${!history.isEmpty()}">
+      <li th:each="event : ${history}">
+        <strong th:text="${event.status() == 'CHO_XAC_NHAN' ? 'Chờ xác nhận' : (event.status() == 'DA_XAC_NHAN' ? 'Đã xác nhận' : (event.status() == 'DANG_GIAO' ? 'Đang giao' : (event.status() == 'HOAN_TAT' ? 'Đã giao hoàn tất' : 'Đã hủy')))}">Trạng thái</strong>
+        <p th:text="${event.note()}">Cập nhật đơn hàng</p>
+        <small th:text="${#temporals.format(event.changedAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</small>
+      </li>
+    </ol>
+    <div th:if="${history.isEmpty()}" class="note">
+      Đơn hàng này được tạo trước khi chức năng lưu lịch sử trạng thái được bổ sung. Trạng thái hiện tại:
+      <strong th:text="${order.status()}">CHO_XAC_NHAN</strong>
+    </div>
+  </div>
+  <div class="panel tablewrap" style="margin-top:22px">
+    <h2>Sản phẩm trong đơn</h2>
+    <table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+      <tbody><tr th:each="line : ${lines}">
+        <td th:text="${line.productName()}">Tên sản phẩm</td><td th:text="${line.quantity()}">1</td>
+        <td th:text="${#numbers.formatInteger(line.price(),3,'POINT') + '₫'}">0₫</td>
+        <td th:text="${#numbers.formatInteger(line.subtotal(),3,'POINT') + '₫'}">0₫</td>
+      </tr></tbody>
+    </table>
+  </div>
+
+  <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
+    <h2>Yêu cầu đổi trả / bảo hành</h2>
+    <p class="muted">Gửi yêu cầu theo từng sản phẩm trong đơn đã hoàn tất. Cửa hàng sẽ xem xét và cập nhật kết quả trong tài khoản của bạn.</p>
+    <div th:each="line : ${lines}" style="padding:14px 0;border-top:1px solid #eee">
+      <strong th:text="${line.productName()}">Sản phẩm</strong>
+      <form th:action="@{/tai-khoan/don-hang/{id}/doi-tra(id=${order.id()})}" method="post" style="margin-top:10px">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="productId" th:value="${line.productId()}">
+        <div class="form-grid">
+          <label>Số lượng
+            <input class="input" type="number" name="quantity" min="1" th:max="${line.quantity()}" value="1" required>
+          </label>
+          <label>Loại yêu cầu
+            <select class="input" name="requestType" required>
+              <option value="DOI_TRA">Đổi / trả sản phẩm</option>
+              <option value="BAO_HANH">Bảo hành</option>
+            </select>
+          </label>
+        </div>
+        <label>Lý do (ít nhất 10 ký tự)
+          <textarea class="input" name="reason" minlength="10" maxlength="1000" rows="3" required></textarea>
+        </label>
+        <button class="btn btn-outline" type="submit">Gửi yêu cầu cho sản phẩm này</button>
+      </form>
+    </div>
+    <div th:if="${!returnRequests.isEmpty()}" style="margin-top:16px">
+      <h3>Yêu cầu đã gửi</h3>
+      <table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Loại</th><th>Trạng thái</th><th>Phản hồi</th></tr></thead>
+        <tbody><tr th:each="r : ${returnRequests}">
+          <td th:text="${r.productName()}">Sản phẩm</td>
+          <td th:text="${r.quantity()}">1</td>
+          <td th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi trả</td>
+          <td th:text="${r.status()}">CHO_DUYET</td>
+          <td th:text="${r.adminNote() == null ? 'Đang chờ cửa hàng xử lý' : r.adminNote()}">Phản hồi</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
+    <h2>Đánh giá sản phẩm đã mua</h2>
+    <p class="muted">Chỉ đơn hàng đã hoàn tất mới được gửi đánh giá. Đánh giá sẽ hiển thị sau khi cửa hàng duyệt.</p>
+    <div th:each="line : ${lines}" style="padding:16px 0;border-top:1px solid #eee">
+      <strong th:text="${line.productName()}">Tên sản phẩm</strong>
+      <form th:if="${!reviewedProductIds.contains(line.productId())}"
+            th:action="@{/tai-khoan/don-hang/{orderId}/danh-gia/{productId}(orderId=${order.id()},productId=${line.productId()})}"
+            method="post" style="margin-top:10px">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label>Chấm điểm
+          <select name="rating" class="input" required>
+            <option value="5">5 sao - Rất hài lòng</option>
+            <option value="4">4 sao - Hài lòng</option>
+            <option value="3">3 sao - Bình thường</option>
+            <option value="2">2 sao - Chưa hài lòng</option>
+            <option value="1">1 sao - Không hài lòng</option>
+          </select>
+        </label>
+        <label>Tiêu đề
+          <input name="title" class="input" minlength="3" maxlength="120" required placeholder="Tóm tắt trải nghiệm">
+        </label>
+        <label>Nội dung
+          <textarea name="content" class="input" minlength="20" maxlength="2000" required rows="4"
+                    placeholder="Chia sẻ trải nghiệm thực tế của bạn (ít nhất 20 ký tự)"></textarea>
+        </label>
+        <button class="btn btn-orange" type="submit">Gửi đánh giá</button>
+      </form>
+      <p class="note" th:if="${reviewedProductIds.contains(line.productId())}">
+        Bạn đã gửi đánh giá cho sản phẩm này trong đơn hàng.
+      </p>
+    </div>
+  </div>
+  <form th:if="${order.status() == 'CHO_XAC_NHAN' and order.paymentMethod() == 'COD' and order.paymentStatus() == 'CHUA_THANH_TOAN'}"
+        th:action="@{/tai-khoan/don-hang/{id}/huy(id=${order.id()})}" method="post"
+        onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');" style="margin:18px 0">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+    <button class="btn btn-outline" type="submit" style="color:#bd4545;border-color:#e9b8b4">Hủy đơn hàng</button>
+  </form>
+  <p class="note" th:if="${order.status() == 'CHO_XAC_NHAN' and order.paymentMethod() == 'CHUYEN_KHOAN'}">
+    Đơn chuyển khoản cần cửa hàng hỗ trợ hủy và đối soát thanh toán. Vui lòng liên hệ cửa hàng.
+  </p>
+  <a class="btn btn-outline" th:href="@{/tai-khoan/don-hang}">← Quay lại lịch sử mua hàng</a>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body></html>

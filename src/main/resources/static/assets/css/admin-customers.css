@@ -1,0 +1,12 @@
+.customer-insight-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;margin:20px 0}
+.customer-insight-panel{padding:20px;min-width:0}
+.customer-insight-panel h2{margin:0 0 5px;color:#204d77;font-size:18px}
+.customer-insight-panel .muted{font-size:12px}
+.customer-birthday-list{display:grid;gap:9px}
+.customer-birthday-list>div{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid #e3ebf4;border-radius:10px;background:#f8fbfe}
+.customer-birthday-list>div>div{display:grid;gap:3px}
+.customer-birthday-list strong{color:#244e73;font-size:12px}
+.customer-birthday-list small{color:#7a8a9e;font-size:10px}
+.birthday-date{display:grid;place-items:center;min-width:48px;min-height:42px;border-radius:9px;background:#fff0e8;color:#d65b2e;font-size:12px;font-weight:900}
+@media(max-width:900px){.customer-insight-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.customer-insight-panel{padding:14px}}

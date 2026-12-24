@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trung tâm AI | NEXTECH</title>
+  <link rel="stylesheet" th:href="@{/assets/css/style.css}">
+  <link rel="stylesheet" th:href="@{/assets/css/admin-ai-workspace.css}">
+</head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: alerts}"></div>
+<main class="container section ai-workspace">
+  <span class="eyebrow">NEXTECH AI OPERATIONS</span>
+  <h1 class="admin-title">Trung tâm điều hành AI</h1>
+  <p class="muted">Viết yêu cầu bằng ngôn ngữ tự nhiên. AI phân tích dữ liệu cửa hàng và đưa ra khuyến nghị; thao tác thay đổi giá hoặc tồn kho vẫn cần Admin xác nhận.</p>
+  <div th:replace="~{admin/nav :: adminnav}"></div>
+
+  <section class="panel ai-prompt-panel">
+    <div class="ai-panel-heading">
+      <div><span class="eyebrow">PROMPT CONSOLE</span><h2>Giao nhiệm vụ cho AI</h2></div>
+      <span class="ai-status" th:classappend="${aiEnabled ? 'is-on' : 'is-off'}"
+            th:text="${aiEnabled ? 'Gemini đang bật' : 'AI chưa cấu hình'}">AI status</span>
+    </div>
+    <form method="post" th:action="@{/quan-tri/ai/hoi}">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <label>Loại tác vụ
+        <select class="input" name="task">
+          <option value="GENERAL" th:selected="${task == 'GENERAL'}">Trợ lý quản trị tổng hợp</option>
+          <option value="REPORT" th:selected="${task == 'REPORT'}">Báo cáo kinh doanh</option>
+          <option value="INVENTORY" th:selected="${task == 'INVENTORY'}">Kiểm tra tồn kho</option>
+          <option value="SALE" th:selected="${task == 'SALE'}">Đề xuất chương trình sale</option>
+        </select>
+      </label>
+      <label>Prompt của quản trị viên
+        <textarea class="input ai-prompt-input" name="prompt" maxlength="2500" rows="6"
+          placeholder="Ví dụ: Hãy kiểm tra sản phẩm còn nhiều hàng nhưng tháng trước không bán được, đề xuất mức sale phù hợp... "
+          th:text="${prompt}"></textarea>
+      </label>
+      <div class="ai-prompt-footer">
+        <small>AI sử dụng dữ liệu tổng hợp sản phẩm, tồn kho và doanh thu. Không gửi mật khẩu, API key hoặc thông tin thanh toán.</small>
+        <button class="btn btn-orange" type="submit" th:disabled="${!aiEnabled}">Gửi yêu cầu cho AI</button>
+      </div>
+    </form>
+    <p class="note" th:if="${!aiEnabled}">Để bật Gemini, khai báo GEMINI_API_KEY trong file .env/Secrets rồi khởi động lại dịch vụ web.</p>
+  </section>
+
+  <section class="panel ai-result-panel" th:if="${resultHtml != null}">
+    <div class="section-heading"><div><span class="eyebrow">AI RESPONSE</span><h2>Kết quả phân tích</h2></div></div>
+    <article class="ai-result-content" th:utext="${resultHtml}">Kết quả AI</article>
+  </section>
+
+  <section class="panel ai-result-panel" th:if="${resultMessage != null}">
+    <h2>Đề xuất khuyến mãi từ AI</h2>
+    <p class="muted" th:text="${resultMessage}">Thông báo kết quả</p>
+
+    <form class="bulk-sale-form" method="post"
+          th:if="${!saleSuggestions.isEmpty()}"
+          th:action="@{/quan-tri/ai/sale/ap-dung-dong-loat}">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <div class="bulk-sale-heading">
+        <div>
+          <strong>Sale đồng loạt các sản phẩm đã chọn</strong>
+          <small>AI gợi ý sản phẩm và mức giảm ban đầu. Admin có thể đổi phần trăm riêng cho từng sản phẩm trước khi áp dụng.</small>
+        </div>
+        <span class="bulk-sale-limit" th:text="${saleSuggestions.size() + ' đề xuất'}">0 đề xuất</span>
+      </div>
+      <div class="bulk-sale-items">
+        <div class="bulk-sale-item" th:each="s : ${saleSuggestions}">
+          <label class="bulk-sale-choice">
+            <input type="checkbox" name="selectedProductIds" checked th:value="${s.productId()}">
+            <span class="bulk-sale-item-name" th:text="${s.name()}">Tên sản phẩm</span>
+          </label>
+          <label class="bulk-sale-percent">Mức giảm
+            <input class="input" type="number" min="5" max="60" step="1"
+                   th:name="${'discountPercent_' + s.productId()}" th:value="${s.discountPercent()}">
+          </label>
+          <small class="ai-percent-hint" th:text="${'AI gợi ý ' + s.discountPercent() + '%'}">AI gợi ý</small>
+        </div>
+      </div>
+      <div class="bulk-sale-actions">
+        <label>Thời hạn áp dụng chung
+          <select class="input" name="durationDays">
+            <option value="7">7 ngày</option>
+            <option value="14">14 ngày</option>
+            <option value="30">30 ngày</option>
+          </select>
+        </label>
+        <button class="btn btn-orange" type="submit">Áp dụng sale đồng loạt</button>
+      </div>
+      <p class="bulk-sale-footnote">Bạn được quyền chỉnh mức giảm từng sản phẩm trong khoảng 5–60%. Nếu một sản phẩm không còn đủ điều kiện (ẩn, giá không hợp lệ hoặc tồn kho không quá 5), toàn bộ đợt sale sẽ được hoàn tác.</p>
+    </form>
+
+    <h3 class="individual-sale-title" th:if="${!saleSuggestions.isEmpty()}">Hoặc sale riêng từng sản phẩm</h3>
+    <div class="tablewrap" th:if="${!saleSuggestions.isEmpty()}">
+      <table>
+        <thead><tr><th>Sản phẩm</th><th>Tồn kho</th><th>Đã bán tháng trước</th><th>Giá gốc</th><th>AI gợi ý / Admin chọn</th><th>Giá sau sale</th><th>Lý do</th><th>Thao tác</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${saleSuggestions}">
+            <td><strong th:text="${s.name()}">Sản phẩm</strong><small class="table-subtext" th:text="${s.sku()}">SKU</small></td>
+            <td th:text="${s.stock()}">0</td>
+            <td th:text="${s.unitsSoldLastMonth()}">0</td>
+            <td th:text="${#numbers.formatInteger(s.originalPrice(),3,'POINT') + '₫'}">0₫</td>
+            <td><strong class="sale-percent" th:text="${'-' + s.discountPercent() + '%'}">-15%</strong></td>
+            <td><strong th:text="${#numbers.formatInteger(s.discountedPrice(),3,'POINT') + '₫'}">0₫</strong></td>
+            <td th:text="${s.reason()}">Lý do</td>
+            <td>
+              <form method="post" th:action="@{/quan-tri/ai/sale/ap-dung}" class="apply-sale-form">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="productId" th:value="${s.productId()}">
+                <label>Mức giảm
+                  <input class="input" type="number" name="discountPercent" min="5" max="60" step="1"
+                         th:value="${s.discountPercent()}">
+                </label>
+                <label>Thời hạn
+                  <select class="input" name="durationDays"><option value="7">7 ngày</option><option value="14">14 ngày</option><option value="30">30 ngày</option></select>
+                </label>
+                <button class="btn btn-small btn-orange" type="submit">Xác nhận sale</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel ai-safety-note">
+    <h2>Quyền kiểm soát của quản trị viên</h2>
+    <ul>
+      <li>AI chỉ phân tích dữ liệu và đưa ra đề xuất; không được tự chạy SQL hoặc thay đổi dữ liệu.</li>
+      <li>Sale đồng loạt áp dụng sản phẩm được chọn bằng một giao dịch; tỷ lệ giảm có thể chỉnh riêng từng sản phẩm, sale riêng cũng có bộ chọn phần trăm.</li>
+      <li>AI chỉ gợi ý sản phẩm và tỷ lệ ban đầu; Admin được tự chỉnh 5–60% hoặc bỏ qua AI để tự sale trong Quản lý sản phẩm. Giá gốc luôn được giữ nguyên.</li>
+      <li>Nhập kho được thực hiện tại danh sách sản phẩm cần chú ý và có ghi lịch sử kho.</li>
+      <li>AI không được cung cấp mật khẩu, API key hoặc dữ liệu thanh toán.</li>
+    </ul>
+  </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
