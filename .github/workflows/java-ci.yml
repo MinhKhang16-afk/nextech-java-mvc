@@ -1,4 +1,5 @@
-name: Java Maven tests
+name: NexTech readiness checks
+
 on:
   push:
     branches:
@@ -8,15 +9,143 @@ on:
     branches:
       - main
       - "feature/**"
+
+permissions:
+  contents: read
+
 jobs:
-  test:
+  verify:
+    name: Maven unit tests and package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
       - name: Run unit tests and package
         run: mvn -B verify
+
+  arm64-image:
+    name: Build Linux ARM64 application image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ARM64 image
+        run: |
+          docker buildx build \
+            --platform linux/arm64 \
+            --tag nextech-web:arm64-ci \
+            --load \
+            .
+
+  production-smoke:
+    name: Fresh MySQL 8.4 production Compose smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create isolated CI environment file
+        run: |
+          cat > .env <<'EOF'
+          MYSQL_ROOT_PASSWORD=CI_ONLY_Root_Secret_9f18a0c2
+          MYSQL_PASSWORD=CI_ONLY_Db_Secret_8d73b4e1
+          APP_ADMIN_USERNAME=ci-admin
+          APP_ADMIN_PASSWORD=CI_ONLY_Admin_Secret_6ac9e2d7
+          APP_PUBLIC_BASE_URL=http://localhost:8080
+          SESSION_COOKIE_SECURE=false
+          THYMELEAF_CACHE=true
+          GEMINI_API_KEY=
+          GEMINI_MODEL=gemini-3.1-flash-lite
+          SPRING_AI_MODEL_CHAT=none
+          MAIL_ENABLED=false
+          MAIL_HOST=
+          MAIL_PORT=587
+          MAIL_USERNAME=
+          MAIL_PASSWORD=
+          MAIL_FROM=noreply@nextech.local
+          PAYMENT_BANK_CODE=
+          PAYMENT_BANK_ACCOUNT=
+          PAYMENT_BANK_ACCOUNT_NAME=
+          EOF
+      - name: Validate production Compose model
+        run: docker compose -f compose.production.yaml config --quiet
+      - name: Start fresh production stack
+        run: docker compose -f compose.production.yaml up -d --build
+      - name: Wait for website and verify routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ready=false
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            docker compose -f compose.production.yaml ps
+            docker compose -f compose.production.yaml logs --no-color --tail=160
+            exit 1
+          fi
+
+          for path in / /san-pham /san-pham/1 /gio-hang \
+                      /tai-khoan/dang-ky /tai-khoan/dang-nhap \
+                      /tai-khoan/quen-mat-khau; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${path}")
+            if [ "$status" != 200 ]; then
+              echo "Unexpected HTTP $status for $path"
+              exit 1
+            fi
+          done
+
+          admin_status=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/quan-tri)
+          test "$admin_status" = 302
+      - name: Verify full fresh-install schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_tables=(
+            tai_khoan
+            tai_khoan_password_reset
+            tai_khoan_dia_chi
+            tai_khoan_yeu_thich
+            danh_gia_san_pham
+            ma_khuyen_mai
+            lich_su_kho
+            yeu_cau_doi_tra
+            nextech_loyalty_wallet
+            nextech_loyalty_rewards
+            nextech_customer_vouchers
+            nextech_loyalty_transactions
+            nextech_loyalty_qualifying_spend
+            nextech_loyalty_tier_reward_rules
+            nextech_loyalty_birthday_issues
+          )
+          for table in "${required_tables[@]}"; do
+            exists=$(docker compose -f compose.production.yaml exec -T db sh -lc \
+              'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='''$1''';"' sh "$table")
+            if [ "$exists" != 1 ]; then
+              echo "Required table missing after fresh install: $table"
+              exit 1
+            fi
+          done
+
+          products=$(docker compose -f compose.production.yaml exec -T db sh -lc \
+            'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SELECT COUNT(*) FROM v_san_pham;"')
+          test "$products" -gt 0
+
+          triggers=$(docker compose -f compose.production.yaml exec -T db sh -lc \
+            'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE() AND trigger_name IN (\'"'"'trg_san_pham_ton_kho_insert\'"'"',\'"'"'trg_san_pham_ton_kho_update\'"'"');"')
+          test "$triggers" = 2
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose -f compose.production.yaml logs --no-color --tail=200
+      - name: Remove CI-only containers and volumes
+        if: always()
+        run: docker compose -f compose.production.yaml down -v --remove-orphans
