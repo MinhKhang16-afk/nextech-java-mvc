@@ -52,6 +52,40 @@
   <section class="panel ai-result-panel" th:if="${resultMessage != null}">
     <h2>Đề xuất khuyến mãi từ AI</h2>
     <p class="muted" th:text="${resultMessage}">Thông báo kết quả</p>
+
+    <form class="bulk-sale-form" method="post"
+          th:if="${!saleSuggestions.isEmpty()}"
+          th:action="@{/quan-tri/ai/sale/ap-dung-dong-loat}">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <div class="bulk-sale-heading">
+        <div>
+          <strong>Sale đồng loạt các sản phẩm đã chọn</strong>
+          <small>Mặc định chọn tất cả đề xuất AI. Bỏ chọn những sản phẩm bạn chưa muốn sale.</small>
+        </div>
+        <span class="bulk-sale-limit" th:text="${saleSuggestions.size() + ' đề xuất'}">0 đề xuất</span>
+      </div>
+      <div class="bulk-sale-items">
+        <label class="bulk-sale-item" th:each="s : ${saleSuggestions}">
+          <input type="checkbox" name="selectedSuggestions" checked
+                 th:value="${s.productId() + ':' + s.discountPercent()}">
+          <span class="bulk-sale-item-name" th:text="${s.name()}">Tên sản phẩm</span>
+          <strong th:text="${'-' + s.discountPercent() + '%'}">-15%</strong>
+        </label>
+      </div>
+      <div class="bulk-sale-actions">
+        <label>Thời hạn áp dụng chung
+          <select class="input" name="durationDays">
+            <option value="7">7 ngày</option>
+            <option value="14">14 ngày</option>
+            <option value="30">30 ngày</option>
+          </select>
+        </label>
+        <button class="btn btn-orange" type="submit">Áp dụng sale đồng loạt</button>
+      </div>
+      <p class="bulk-sale-footnote">Mỗi sản phẩm vẫn dùng tỷ lệ giảm riêng do AI đề xuất. Toàn bộ thao tác được áp dụng cùng lúc; nếu một sản phẩm không còn đủ điều kiện, hệ thống sẽ hủy toàn bộ đợt sale.</p>
+    </form>
+
+    <h3 class="individual-sale-title" th:if="${!saleSuggestions.isEmpty()}">Hoặc sale riêng từng sản phẩm</h3>
     <div class="tablewrap" th:if="${!saleSuggestions.isEmpty()}">
       <table>
         <thead><tr><th>Sản phẩm</th><th>Tồn kho</th><th>Đã bán tháng trước</th><th>Giá gốc</th><th>AI đề xuất</th><th>Giá sau sale</th><th>Lý do</th><th>Thao tác</th></tr></thead>
@@ -85,7 +119,8 @@
     <h2>Quyền kiểm soát của quản trị viên</h2>
     <ul>
       <li>AI chỉ phân tích dữ liệu và đưa ra đề xuất; không được tự chạy SQL hoặc thay đổi dữ liệu.</li>
-      <li>Sale chỉ được áp dụng sau khi Admin bấm “Xác nhận sale”. Giá gốc luôn được giữ nguyên.</li>
+      <li>Sale đồng loạt áp dụng tất cả sản phẩm được chọn bằng một giao dịch; sale riêng vẫn có nút xác nhận ở từng dòng.</li>
+      <li>Mỗi sản phẩm giữ tỷ lệ giảm do AI đề xuất và giá gốc luôn được giữ nguyên.</li>
       <li>Nhập kho được thực hiện tại danh sách sản phẩm cần chú ý và có ghi lịch sử kho.</li>
       <li>AI không được cung cấp mật khẩu, API key hoặc dữ liệu thanh toán.</li>
     </ul>

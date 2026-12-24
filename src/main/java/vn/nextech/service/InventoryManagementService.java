@@ -105,9 +105,71 @@ public class InventoryManagementService {
         int updated = jdbc.update("""
             UPDATE san_pham
             SET phan_tram_giam=?, sale_bat_dau=?, sale_ket_thuc=?
-            WHERE san_pham_id=? AND trang_thai=1 AND gia_ban > 0
+            WHERE san_pham_id=? AND trang_thai=1
+              AND gia_ban > 0 AND so_luong_ton > 5
             """, discountPercent, now, endsAt, productId);
-        if (updated != 1) throw new IllegalArgumentException("Không tìm thấy sản phẩm hoặc giá sản phẩm không hợp lệ.");
+        if (updated != 1) throw new IllegalArgumentException("Không tìm thấy sản phẩm, giá không hợp lệ hoặc tồn kho không còn trên 5.");
+    }
+
+    /**
+     * Applies each AI-proposed percentage in one transaction.
+     * The whole operation rolls back if any selected product is no longer eligible.
+     */
+    @Transactional
+    public int applyDiscounts(java.util.Map<Integer, Integer> discounts, int durationDays) {
+        if (discounts == null || discounts.isEmpty()) {
+            throw new IllegalArgumentException("Hãy chọn ít nhất một sản phẩm để sale đồng loạt.");
+        }
+        if (discounts.size() > 8) {
+            throw new IllegalArgumentException("Mỗi lần chỉ áp dụng tối đa 8 đề xuất AI.");
+        }
+        if (durationDays < 1 || durationDays > 30) {
+            throw new IllegalArgumentException("Thời hạn sale phải từ 1 đến 30 ngày.");
+        }
+
+        for (var entry : discounts.entrySet()) {
+            if (entry.getKey() == null || entry.getKey() <= 0
+                    || entry.getValue() == null
+                    || entry.getValue() < 5 || entry.getValue() > 60) {
+                throw new IllegalArgumentException("Danh sách tỷ lệ sale không hợp lệ.");
+            }
+        }
+
+        String placeholders = java.util.Collections.nCopies(discounts.size(), "?")
+            .stream().collect(java.util.stream.Collectors.joining(","));
+        String lockSql = """
+            SELECT san_pham_id FROM san_pham
+            WHERE san_pham_id IN (%s)
+              AND trang_thai=1 AND gia_ban > 0 AND so_luong_ton > 5
+            FOR UPDATE
+            """.formatted(placeholders);
+        List<Integer> eligibleIds = jdbc.query(
+            lockSql,
+            (rs, row) -> rs.getInt("san_pham_id"),
+            discounts.keySet().toArray()
+        );
+        if (eligibleIds.size() != discounts.size()) {
+            throw new IllegalArgumentException(
+                "Một hoặc nhiều sản phẩm không còn đủ điều kiện sale (đã ẩn, hết giá hoặc tồn kho không quá 5). Không sản phẩm nào bị thay đổi."
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+        LocalDateTime endsAt = now.plusDays(durationDays);
+        for (var entry : discounts.entrySet()) {
+            int updated = jdbc.update("""
+                UPDATE san_pham
+                SET phan_tram_giam=?, sale_bat_dau=?, sale_ket_thuc=?
+                WHERE san_pham_id=? AND trang_thai=1
+                  AND gia_ban > 0 AND so_luong_ton > 5
+                """, entry.getValue(), now, endsAt, entry.getKey());
+            if (updated != 1) {
+                throw new IllegalArgumentException(
+                    "Không thể áp dụng sale đồng loạt. Giao dịch đã được hoàn tác."
+                );
+            }
+        }
+        return discounts.size();
     }
 
     @Transactional
