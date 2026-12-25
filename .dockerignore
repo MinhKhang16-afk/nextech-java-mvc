@@ -1,0 +1,12 @@
+.git
+.github
+.devcontainer
+.env
+.env.*
+.env.backup
+..env.swp
+nano.*.save
+target/
+uploads/
+*.log
+.DS_Store

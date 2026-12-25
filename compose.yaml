@@ -46,11 +46,15 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD}
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
+      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      THYMELEAF_CACHE: ${THYMELEAF_CACHE:-false}
       SHOP_UPLOAD_DIR: /data/uploads
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
       # Activate Spring AI's Google GenAI auto-configuration only when an API key exists.
       SPRING_AI_MODEL_CHAT: ${GEMINI_API_KEY:+google-genai}
+      SPRING_AI_CHAT_CLIENT_ENABLED: ${GEMINI_API_KEY:+true}
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}

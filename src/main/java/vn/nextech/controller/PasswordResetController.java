@@ -1,6 +1,10 @@
 package vn.nextech.controller;
 
-import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.util.Locale;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,9 +16,13 @@ import vn.nextech.service.PasswordResetService;
 @Controller
 public class PasswordResetController {
     private final PasswordResetService resets;
+    private final String publicBaseUrl;
 
-    public PasswordResetController(PasswordResetService resets) {
+    public PasswordResetController(
+            PasswordResetService resets,
+            @Value("${app.public-base-url:}") String publicBaseUrl) {
         this.resets = resets;
+        this.publicBaseUrl = publicBaseUrl == null ? "" : publicBaseUrl.trim();
     }
 
     @GetMapping("/tai-khoan/quen-mat-khau")
@@ -24,16 +32,33 @@ public class PasswordResetController {
     }
 
     @PostMapping("/tai-khoan/quen-mat-khau")
-    public String requestReset(@RequestParam String email, HttpServletRequest request,
-                               RedirectAttributes flash) {
+    public String requestReset(@RequestParam String email, RedirectAttributes flash) {
         try {
-            String base = request.getRequestURL().toString()
-                .replace(request.getRequestURI(), request.getContextPath());
-            resets.requestReset(email, base + "/tai-khoan/dat-lai-mat-khau");
+            if (!resets.isMailEnabled()) {
+                // Keep the service's existing, actionable SMTP configuration message.
+                resets.requestReset(email, "");
+            }
+            URI base = URI.create(publicBaseUrl);
+            String scheme = base.getScheme() == null ? "" : base.getScheme().toLowerCase(Locale.ROOT);
+            if (!Set.of("http", "https").contains(scheme)
+                    || base.getHost() == null
+                    || base.getRawQuery() != null
+                    || base.getRawFragment() != null) {
+                throw new IllegalStateException(
+                    "APP_PUBLIC_BASE_URL chưa được cấu hình thành URL HTTP/HTTPS hợp lệ."
+                );
+            }
+
+            String resetUrl = publicBaseUrl.replaceAll("/+$", "")
+                + "/tai-khoan/dat-lai-mat-khau";
+            resets.requestReset(email, resetUrl);
             flash.addFlashAttribute("message",
                 "Nếu email thuộc tài khoản đang hoạt động, hướng dẫn đặt lại mật khẩu sẽ được gửi đến hộp thư.");
         } catch (IllegalStateException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/tai-khoan/quen-mat-khau";
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", "APP_PUBLIC_BASE_URL chưa được cấu hình thành URL hợp lệ.");
             return "redirect:/tai-khoan/quen-mat-khau";
         }
         return "redirect:/tai-khoan/quen-mat-khau?sent";
