@@ -7,7 +7,6 @@
   <link rel="stylesheet" th:href="@{/assets/css/admin-dashboard.css}">
 </head>
 <body class="admin-page">
-<style>.chart-bar-refund{background:#dc2626!important}</style>
 <header th:replace="~{fragments :: header}"></header>
 <div th:replace="~{fragments :: alerts}"></div>
 <main class="container section admin-dashboard">
@@ -53,7 +52,7 @@
   <section class="dashboard-section">
     <div class="section-heading"><div><h2>Chỉ số tổng quan</h2><p class="muted">Các chỉ số tóm tắt, không hiển thị danh sách chi tiết tại Dashboard.</p></div></div>
     <div class="kpi-grid kpi-grid-main">
-      <article class="kpi-card kpi-highlight"><span>Doanh thu trong kỳ</span><strong th:text="${#numbers.formatInteger(revenue,3,'POINT') + '₫'}">0₫</strong><small>Đơn hoàn tất trừ tiền đã hoàn; đổi hàng không thay đổi doanh thu</small></article>
+      <article class="kpi-card kpi-highlight"><span>Doanh thu trong kỳ</span><strong th:text="${#numbers.formatInteger(revenue,3,'POINT') + '₫'}">0₫</strong><small>Chỉ tính đơn đã hoàn tất</small></article>
       <article class="kpi-card"><span>Tổng đơn hàng</span><strong th:text="${orderCount}">0</strong><small>Trong kỳ được chọn</small></article>
       <article class="kpi-card"><span>Chờ xác nhận</span><strong th:text="${waitingOrders}">0</strong><small>Đang chờ xử lý</small></article>
       <article class="kpi-card"><span>Đang giao</span><strong th:text="${shippingOrders}">0</strong><small>Đang vận chuyển</small></article>
@@ -70,11 +69,11 @@
 
   <section class="dashboard-section dashboard-two-column">
     <article class="panel">
-      <div class="section-heading"><div><h2>Biểu đồ biến động doanh thu</h2><p class="muted">Cột đỏ thể hiện tiền hoàn đã xác nhận; đổi hàng không tạo giao dịch doanh thu mới.</p></div></div>
+      <div class="section-heading"><div><h2>Biểu đồ doanh thu</h2><p class="muted">Theo nhóm thời gian đang chọn.</p></div></div>
       <div class="chart-area" th:if="${!revenueChart.isEmpty()}">
         <div class="chart-column" th:each="point : ${revenueChart}">
           <strong class="chart-amount" th:text="${#numbers.formatInteger(point.amount(),3,'POINT')}">0</strong>
-          <div class="chart-bar-track"><div class="chart-bar" th:classappend="${point.amount() < 0 ? ' chart-bar-refund' : ''}" th:style="${'height:' + point.percent() + '%'}"></div></div>
+          <div class="chart-bar-track"><div class="chart-bar" th:style="${'height:' + point.percent() + '%'}"></div></div>
           <span th:text="${point.label()}">01/01</span>
         </div>
       </div>

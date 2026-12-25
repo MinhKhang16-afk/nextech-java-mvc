@@ -7,23 +7,16 @@
   <span class="eyebrow">NEXTECH ADMIN / AFTER-SALES</span><h1 class="admin-title">Yêu cầu đổi trả / bảo hành</h1>
   <div th:replace="~{admin/nav :: adminnav}"></div>
   <section class="panel">
-    <p class="muted">Đổi hàng 1 đổi 1 và trả hàng hoàn tiền áp dụng trong 5 ngày từ ngày mua. Với sản phẩm lỗi thuộc bảo hành: 5 ngày đầu đổi 1 đổi 1; từ ngày thứ 6 đến hết 1 tháng, tiếp nhận sản phẩm, chuyển xưởng sửa chữa rồi bàn giao lại khách. Hàng bảo hành không nhập vào kho bán.</p>
+    <p class="muted">Chỉ yêu cầu thuộc đơn đã hoàn tất mới được tiếp nhận. Admin kiểm tra hàng thực tế trước khi nhập lại kho hoặc ghi nhận xử lý hoàn tiền/đổi hàng.</p>
     <div class="tablewrap"><table class="records-table">
       <thead><tr><th>Đơn hàng</th><th>Sản phẩm</th><th>Loại / Số lượng</th><th>Lý do khách hàng</th><th>Trạng thái</th><th>Ngày gửi</th><th>Xử lý</th></tr></thead>
       <tbody>
         <tr th:each="r : ${requests}">
           <td><a class="link" th:href="@{/quan-tri/don-hang/{id}(id=${r.orderId()})}" th:text="${r.orderCode()}">DH...</a></td>
           <td th:text="${r.productName()}">Sản phẩm</td>
-          <td><strong th:text="${r.requestTypeLabel()}">Loại yêu cầu</strong><small class="table-subtext" th:text="${'Số lượng: ' + r.quantity()}">1</small></td>
+          <td><strong th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi trả</strong><small class="table-subtext" th:text="${'Số lượng: ' + r.quantity()}">1</small></td>
           <td th:text="${r.reason()}">Lý do</td>
-          <td>
-            <strong th:text="${r.statusLabel()}">Chờ duyệt</strong>
-            <small class="table-subtext" th:if="${r.stockDisposition() != null}" th:text="${r.stockDispositionLabel()}">Kho hàng lỗi</small>
-            <small class="table-subtext" th:if="${r.restocked()}">Đã cộng vào tồn bán được</small>
-            <small class="table-subtext" th:if="${r.refundAmount() > 0}"
-                   th:text="${'Tiền hoàn: ' + #numbers.formatInteger(r.refundAmount(),3,'POINT') + '₫'}">Tiền hoàn</small>
-            <small class="table-subtext" th:if="${r.adminNote() != null}" th:text="${r.adminNote()}">Ghi chú</small>
-          </td>
+          <td><strong th:text="${r.status()}">CHO_DUYET</strong><small class="table-subtext" th:if="${r.adminNote() != null}" th:text="${r.adminNote()}">Ghi chú</small><small class="table-subtext" th:if="${r.restocked()}">Đã nhập lại kho</small></td>
           <td th:text="${#temporals.format(r.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</td>
           <td style="min-width:210px">
             <div th:if="${r.status() == 'CHO_DUYET'}">
@@ -32,68 +25,15 @@
             </div>
             <form th:if="${r.status() == 'DA_DUYET'}" method="post" th:action="@{/quan-tri/doi-tra/{id}/nhan-hang(id=${r.id()})}">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <label th:if="${r.requestType() == 'DOI_HANG' or r.requestType() == 'TRA_HANG' or r.requestType() == 'DOI_TRA'}" style="display:block;font-size:12px;margin-bottom:8px">
-                Phân loại hàng thực nhận
-                <select class="input" name="stockDisposition" required>
-                  <option value="HANG_LOI" th:selected="${r.suggestedDefective()}">Hàng lỗi / không sử dụng được – đưa vào kho lỗi</option>
-                  <option value="HANG_TOT" th:selected="${!r.suggestedDefective()}">Hàng còn tốt – nhập lại kho bán được</option>
-                </select>
-              </label>
-              <input th:if="${r.requestType() == 'BAO_HANH'}" type="hidden" name="stockDisposition" value="KHONG_NHAP_KHO">
-              <p class="table-subtext" th:if="${r.requestType() == 'BAO_HANH'}">Thiết bị bảo hành là tài sản của khách nên không cộng vào tồn kho cửa hàng.</p>
-              <input class="input" name="note" maxlength="500" placeholder="Ghi chú tình trạng nhận hàng">
-              <button class="btn btn-small btn-orange" type="submit">Xác nhận đã nhận hàng</button>
+              <label style="display:block;font-size:12px;margin-bottom:8px"><input type="checkbox" name="restock" value="true"> Sản phẩm đủ điều kiện nhập lại kho</label>
+              <input class="input" name="note" maxlength="500" placeholder="Ghi chú tình trạng nhận hàng"><button class="btn btn-small btn-orange" type="submit">Xác nhận đã nhận hàng</button>
             </form>
             <div th:if="${r.status() == 'DA_NHAN_HANG'}">
-              <div th:if="${r.requestType() == 'DOI_HANG'}">
-                <form method="post" th:action="@{/quan-tri/doi-tra/{id}/doi-hang(id=${r.id()})}">
-                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                  <input class="input" name="note" maxlength="500" placeholder="Mã sản phẩm thay thế / ghi chú" required>
-                  <button class="btn btn-small btn-orange" type="submit">Xuất hàng thay thế 1 đổi 1</button>
-                </form>
-                <small class="table-subtext">Xuất kho bán được một sản phẩm thay thế; không ghi nhận doanh thu mới.</small>
-              </div>
-              <div th:if="${r.requestType() == 'TRA_HANG' or r.requestType() == 'DOI_TRA'}">
-                <form th:if="${r.requestType() == 'DOI_TRA'}" method="post" th:action="@{/quan-tri/doi-tra/{id}/doi-hang(id=${r.id()})}" style="margin-bottom:8px">
-                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                  <input class="input" name="note" maxlength="500" placeholder="Ghi chú hàng đổi">
-                  <button class="btn btn-small btn-outline" type="submit">Đổi hàng (yêu cầu cũ)</button>
-                </form>
-                <form method="post" th:action="@{/quan-tri/doi-tra/{id}/hoan-tien(id=${r.id()})}">
-                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                  <input class="input" name="note" maxlength="500" placeholder="Mã giao dịch / ghi chú hoàn tiền" required>
-                  <button class="btn btn-small btn-orange" type="submit">Xác nhận đã hoàn tiền</button>
-                </form>
-                <small class="table-subtext">Chỉ xác nhận sau khi đã chuyển tiền thực tế. Khoản hoàn sẽ giảm doanh thu ròng.</small>
-              </div>
-              <form th:if="${r.requestType() == 'BAO_HANH' and warrantyOneToOneRequestIds.contains(r.id())}" method="post" th:action="@{/quan-tri/doi-tra/{id}/doi-hang(id=${r.id()})}">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <input class="input" name="note" maxlength="500" placeholder="Mã IMEI / ghi chú đổi bảo hành" required>
-                <button class="btn btn-small btn-orange" type="submit">Đổi bảo hành 1–1 (5 ngày đầu)</button>
-                <small class="table-subtext">Không ghi nhận doanh thu mới; hạn bảo hành vẫn theo ngày mua ban đầu.</small>
-              </form>
-              <form th:if="${r.requestType() == 'BAO_HANH' and !warrantyOneToOneRequestIds.contains(r.id())}" method="post" th:action="@{/quan-tri/doi-tra/{id}/gui-xuong(id=${r.id()})}">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <input class="input" name="note" maxlength="500" placeholder="Mã phiếu gửi xưởng / tình trạng bàn giao" required>
-                <button class="btn btn-small btn-orange" type="submit">Gửi xưởng sửa chữa (ngày 6–1 tháng)</button>
-              </form>
+              <form th:if="${r.requestType() == 'DOI_TRA'}" method="post" th:action="@{/quan-tri/doi-tra/{id}/hoan-tien(id=${r.id()})}" style="margin-bottom:8px"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input class="input" name="note" maxlength="500" placeholder="Mã giao dịch / ghi chú hoàn tiền"><button class="btn btn-small btn-orange" type="submit">Ghi nhận đã hoàn tiền</button></form>
+              <form method="post" th:action="@{/quan-tri/doi-tra/{id}/doi-hang(id=${r.id()})}"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input class="input" name="note" maxlength="500" placeholder="Thông tin sản phẩm đổi"><button class="btn btn-small btn-outline" type="submit">Ghi nhận đã đổi hàng</button></form>
+              <small class="table-subtext">Hoàn tiền cần được thực hiện bên ngoài trước khi bấm xác nhận.</small>
             </div>
-            <form th:if="${r.status() == 'DANG_SUA_CHUA' and r.requestType() == 'BAO_HANH'}"
-                  method="post" th:action="@{/quan-tri/doi-tra/{id}/xuong-sua-xong(id=${r.id()})}">
-              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <input class="input" name="note" maxlength="500" placeholder="Kết quả sửa chữa / kiểm tra" required>
-              <button class="btn btn-small btn-orange" type="submit">Xưởng đã sửa xong</button>
-            </form>
-            <form th:if="${r.status() == 'DA_SUA_XONG' and r.requestType() == 'BAO_HANH'}"
-                  method="post" th:action="@{/quan-tri/doi-tra/{id}/tra-khach(id=${r.id()})}">
-              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <input class="input" name="note" maxlength="500" placeholder="Người nhận / xác nhận bàn giao" required>
-              <button class="btn btn-small btn-orange" type="submit">Đã trả sản phẩm cho khách</button>
-            </form>
-            <span class="muted" th:if="${r.status() == 'DA_DOI_HANG' and r.requestType() == 'BAO_HANH'}">Đã đổi bảo hành 1–1. Hạn bảo hành vẫn tính từ ngày mua ban đầu; doanh thu không đổi.</span>
-            <span class="muted" th:if="${r.status() == 'DA_DOI_HANG' and r.requestType() != 'BAO_HANH'}">Đã đổi 1 đổi 1. Doanh thu không đổi.</span>
-            <span class="muted" th:if="${r.status() == 'DA_TRA_KHACH'}">Đã sửa xong và bàn giao lại thiết bị cho khách.</span>
-            <span class="muted" th:if="${r.status() == 'TU_CHOI' or r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_BAO_HANH'}">Đã xử lý</span>
+            <span class="muted" th:if="${r.status() == 'TU_CHOI' or r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_DOI_HANG'}">Đã xử lý</span>
           </td>
         </tr>
         <tr th:if="${requests.isEmpty()}"><td colspan="7">Chưa có yêu cầu đổi trả hoặc bảo hành.</td></tr>

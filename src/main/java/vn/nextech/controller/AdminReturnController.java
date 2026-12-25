@@ -21,15 +21,7 @@ public class AdminReturnController {
 
     @GetMapping
     public String list(Model model) {
-        var allRequests = requests.allAdmin();
-        java.util.Set<Long> warrantyOneToOneRequestIds = new java.util.HashSet<>();
-        for (var request : allRequests) {
-            if (requests.warrantyOneToOneEligible(request)) {
-                warrantyOneToOneRequestIds.add(request.id());
-            }
-        }
-        model.addAttribute("requests", allRequests);
-        model.addAttribute("warrantyOneToOneRequestIds", warrantyOneToOneRequestIds);
+        model.addAttribute("requests", requests.allAdmin());
         return "admin/returns";
     }
 
@@ -47,25 +39,18 @@ public class AdminReturnController {
 
     @PostMapping("/{id}/nhan-hang")
     public String receive(@PathVariable long id,
-                          @RequestParam String stockDisposition,
+                          @RequestParam(defaultValue = "false") boolean restock,
                           @RequestParam(required = false) String note,
                           RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.confirmReceived(id, stockDisposition, note),
-            "Đã xác nhận tiếp nhận sản phẩm và cập nhật đúng kho hàng.");
+        return perform(id, flash, () -> requests.confirmReceived(id, restock, note),
+            restock ? "Đã xác nhận nhận hàng và nhập lại kho." : "Đã xác nhận nhận hàng.");
     }
 
     @PostMapping("/{id}/hoan-tien")
     public String refund(@PathVariable long id, @RequestParam(required = false) String note,
                          RedirectAttributes flash) {
-        try {
-            long amount = requests.markRefunded(id, note);
-            flash.addFlashAttribute("message",
-                "Đã ghi nhận hoàn tiền " + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,d", amount)
-                + " ₫. Doanh thu ròng đã giảm đúng số tiền hoàn.");
-        } catch (IllegalArgumentException ex) {
-            flash.addFlashAttribute("error", ex.getMessage());
-        }
-        return "redirect:/quan-tri/doi-tra";
+        return perform(id, flash, () -> requests.markRefunded(id, note),
+            "Đã ghi nhận Admin xác nhận hoàn tiền thủ công.");
     }
 
     @PostMapping("/{id}/doi-hang")
@@ -73,27 +58,6 @@ public class AdminReturnController {
                            RedirectAttributes flash) {
         return perform(id, flash, () -> requests.markExchanged(id, note),
             "Đã ghi nhận đổi hàng.");
-    }
-
-    @PostMapping("/{id}/gui-xuong")
-    public String sendWarrantyToWorkshop(@PathVariable long id, @RequestParam String note,
-                                         RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.sendWarrantyToWorkshop(id, note),
-            "Đã chuyển sản phẩm bảo hành đến xưởng.");
-    }
-
-    @PostMapping("/{id}/xuong-sua-xong")
-    public String markWarrantyRepaired(@PathVariable long id, @RequestParam String note,
-                                       RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.markWarrantyRepaired(id, note),
-            "Đã ghi nhận xưởng sửa chữa xong và kiểm tra sản phẩm.");
-    }
-
-    @PostMapping("/{id}/tra-khach")
-    public String returnWarrantyToCustomer(@PathVariable long id, @RequestParam String note,
-                                           RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.returnWarrantyToCustomer(id, note),
-            "Đã xác nhận bàn giao sản phẩm bảo hành lại cho khách.");
     }
 
     private String perform(long id, RedirectAttributes flash, Runnable action, String success) {

@@ -10,8 +10,6 @@ public record InventoryProduct(
     String image,
     long originalPrice,
     int stock,
-    int defectiveStock,
-    int workshopStock,
     long unitsSoldLastMonth,
     LocalDateTime lastSoldAt,
     Integer discountPercent

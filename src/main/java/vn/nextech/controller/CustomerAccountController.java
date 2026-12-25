@@ -1,7 +1,6 @@
 package vn.nextech.controller;
 
 import jakarta.validation.Valid;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -29,10 +28,6 @@ import vn.nextech.service.ProductReviewService;
 import vn.nextech.service.ReturnRequestService;
 
 import java.util.Objects;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @Controller
 public class CustomerAccountController {
@@ -191,43 +186,17 @@ public class CustomerAccountController {
     }
 
     @GetMapping("/tai-khoan/don-hang/{id}")
-    public String orderDetail(@PathVariable long id, Authentication authentication,
-                              Model model, HttpServletResponse response) {
-        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-        response.setHeader("Pragma", "no-cache");
-        response.setDateHeader("Expires", 0);
+    public String orderDetail(@PathVariable long id, Authentication authentication, Model model) {
         if (!isCustomer(authentication)) return "redirect:/tai-khoan/dang-nhap";
         CustomerAccount account = customers.findByEmail(authentication.getName())
             .orElseThrow(() -> new IllegalStateException("Tài khoản không tồn tại"));
         var order = orders.findOwnedByAccount(id, account.id()).orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var orderLines = orders.lines(id);
-        var orderReturnRequests = returnRequests.byOrder(id, account.id());
-
         model.addAttribute("order", order);
-        model.addAttribute("lines", orderLines);
+        model.addAttribute("lines", orders.lines(id));
         model.addAttribute("history", orders.statusHistory(id));
         model.addAttribute("reviewedProductIds", productReviews.reviewedProductIds(id, account.id()));
-        model.addAttribute("returnRequests", orderReturnRequests);
-
-        if ("HOAN_TAT".equals(order.status())) {
-            model.addAttribute("returnPolicy", returnRequests.policyForOrder(order.createdAt()));
-
-            Map<Long, List<vn.nextech.model.ReturnRequest>> requestsByProduct = new HashMap<>();
-            Map<Long, Integer> remainingQuantities = new HashMap<>();
-            for (var line : orderLines) {
-                requestsByProduct.computeIfAbsent(line.productId(), ignored -> new ArrayList<>());
-                remainingQuantities.putIfAbsent(
-                    line.productId(), returnRequests.remainingRequestQuantity(id, Math.toIntExact(line.productId()))
-                );
-            }
-            for (var request : orderReturnRequests) {
-                requestsByProduct.computeIfAbsent((long) request.productId(), ignored -> new ArrayList<>())
-                    .add(request);
-            }
-            model.addAttribute("returnRequestsByProduct", requestsByProduct);
-            model.addAttribute("remainingRequestQuantities", remainingQuantities);
-        }
+        model.addAttribute("returnRequests", returnRequests.byOrder(id, account.id()));
         return "customer/order-detail";
     }
 

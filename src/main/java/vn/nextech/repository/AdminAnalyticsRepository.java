@@ -65,114 +65,67 @@ public class AdminAnalyticsRepository {
     }
 
     public long revenue(LocalDateTime from, LocalDateTime to, Integer categoryId) {
-        long gross;
-        long refunds;
+        Long result;
         if (categoryId == null || categoryId <= 0) {
-            Long sales = jdbc.queryForObject(
+            result = jdbc.queryForObject(
                 "SELECT COALESCE(SUM(dh.tong_tien),0) FROM don_hang dh " +
                 "WHERE dh.trang_thai='HOAN_TAT' AND dh.thoi_gian_dat >= ? AND dh.thoi_gian_dat < ?",
                 Long.class, from, to
             );
-            gross = sales == null ? 0L : sales;
-            Long returned = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(r.so_tien_hoan),0) FROM yeu_cau_doi_tra r " +
-                "WHERE r.trang_thai='DA_HOAN_TIEN' AND r.hoan_tien_at >= ? AND r.hoan_tien_at < ?",
-                Long.class, from, to
-            );
-            refunds = returned == null ? 0L : returned;
         } else {
-            Long sales = jdbc.queryForObject(
-                "SELECT COALESCE(ROUND(SUM(ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0)),0),0) FROM don_hang dh " +
+            result = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(ct.thanh_tien),0) " +
+                "FROM don_hang dh " +
                 "JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id " +
                 "JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id " +
                 "WHERE dh.trang_thai='HOAN_TAT' AND dh.thoi_gian_dat >= ? " +
                 "AND dh.thoi_gian_dat < ? AND sp.danh_muc_id=?",
                 Long.class, from, to, categoryId
             );
-            gross = sales == null ? 0L : sales;
-            Long returned = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(r.so_tien_hoan),0) FROM yeu_cau_doi_tra r " +
-                "JOIN san_pham sp ON sp.san_pham_id=r.san_pham_id " +
-                "WHERE r.trang_thai='DA_HOAN_TIEN' AND r.hoan_tien_at >= ? " +
-                "AND r.hoan_tien_at < ? AND sp.danh_muc_id=?",
-                Long.class, from, to, categoryId
-            );
-            refunds = returned == null ? 0L : returned;
         }
-        return gross - refunds;
+        return result == null ? 0L : result;
     }
 
     public List<RevenuePoint> revenueChart(String period, LocalDateTime from,
                                            LocalDateTime to, Integer categoryId) {
-        String orderBucket = switch (period) {
+        String bucket = switch (period) {
             case "DAY" -> "DATE_FORMAT(dh.thoi_gian_dat, '%H:00')";
             case "YEAR" -> "DATE_FORMAT(dh.thoi_gian_dat, '%m/%Y')";
             default -> "DATE_FORMAT(dh.thoi_gian_dat, '%d/%m')";
         };
-        String refundBucket = switch (period) {
-            case "DAY" -> "DATE_FORMAT(r.hoan_tien_at, '%H:00')";
-            case "YEAR" -> "DATE_FORMAT(r.hoan_tien_at, '%m/%Y')";
-            default -> "DATE_FORMAT(r.hoan_tien_at, '%d/%m')";
-        };
-
-        String salesQuery;
-        String refundQuery;
-        List<Object> args = new ArrayList<>();
+        List<RevenuePoint> raw;
         if (categoryId == null || categoryId <= 0) {
-            salesQuery = """
-                SELECT %s AS nhan, MIN(dh.thoi_gian_dat) AS event_at,
-                       COALESCE(SUM(dh.tong_tien),0) AS doanh_thu
-                FROM don_hang dh
-                WHERE dh.trang_thai='HOAN_TAT' AND dh.thoi_gian_dat >= ? AND dh.thoi_gian_dat < ?
-                GROUP BY %s
-                """.formatted(orderBucket, orderBucket);
-            refundQuery = """
-                SELECT %s AS nhan, MIN(r.hoan_tien_at) AS event_at,
-                       -COALESCE(SUM(r.so_tien_hoan),0) AS doanh_thu
-                FROM yeu_cau_doi_tra r
-                WHERE r.trang_thai='DA_HOAN_TIEN' AND r.hoan_tien_at >= ? AND r.hoan_tien_at < ?
-                GROUP BY %s
-                """.formatted(refundBucket, refundBucket);
-            args.add(from); args.add(to); args.add(from); args.add(to);
+            raw = jdbc.query(
+                "SELECT " + bucket + " AS nhan, COALESCE(SUM(dh.tong_tien),0) AS doanh_thu " +
+                "FROM don_hang dh WHERE dh.trang_thai='HOAN_TAT' " +
+                "AND dh.thoi_gian_dat >= ? AND dh.thoi_gian_dat < ? " +
+                "GROUP BY " + bucket + " ORDER BY MIN(dh.thoi_gian_dat)",
+                (rs, row) -> new RevenuePoint(
+                    rs.getString("nhan"), rs.getLong("doanh_thu"), 0
+                ),
+                from, to
+            );
         } else {
-            salesQuery = """
-                SELECT %s AS nhan, MIN(dh.thoi_gian_dat) AS event_at,
-                       COALESCE(ROUND(SUM(ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0)),0),0) AS doanh_thu
-                FROM don_hang dh
-                JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id
-                JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id
-                WHERE dh.trang_thai='HOAN_TAT' AND dh.thoi_gian_dat >= ?
-                  AND dh.thoi_gian_dat < ? AND sp.danh_muc_id=?
-                GROUP BY %s
-                """.formatted(orderBucket, orderBucket);
-            refundQuery = """
-                SELECT %s AS nhan, MIN(r.hoan_tien_at) AS event_at,
-                       -COALESCE(SUM(r.so_tien_hoan),0) AS doanh_thu
-                FROM yeu_cau_doi_tra r
-                JOIN san_pham sp ON sp.san_pham_id=r.san_pham_id
-                WHERE r.trang_thai='DA_HOAN_TIEN' AND r.hoan_tien_at >= ?
-                  AND r.hoan_tien_at < ? AND sp.danh_muc_id=?
-                GROUP BY %s
-                """.formatted(refundBucket, refundBucket);
-            args.add(from); args.add(to); args.add(categoryId);
-            args.add(from); args.add(to); args.add(categoryId);
+            raw = jdbc.query(
+                "SELECT " + bucket + " AS nhan, COALESCE(SUM(ct.thanh_tien),0) AS doanh_thu " +
+                "FROM don_hang dh " +
+                "JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id " +
+                "JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id " +
+                "WHERE dh.trang_thai='HOAN_TAT' AND dh.thoi_gian_dat >= ? " +
+                "AND dh.thoi_gian_dat < ? AND sp.danh_muc_id=? " +
+                "GROUP BY " + bucket + " ORDER BY MIN(dh.thoi_gian_dat)",
+                (rs, row) -> new RevenuePoint(
+                    rs.getString("nhan"), rs.getLong("doanh_thu"), 0
+                ),
+                from, to, categoryId
+            );
         }
-
-        String sql = """
-            SELECT nhan, SUM(doanh_thu) AS doanh_thu, MIN(event_at) AS event_at
-            FROM (%s UNION ALL %s) movements
-            GROUP BY nhan
-            ORDER BY event_at
-            """.formatted(salesQuery, refundQuery);
-        List<RevenuePoint> raw = jdbc.query(sql, (rs, row) -> new RevenuePoint(
-            rs.getString("nhan"), rs.getLong("doanh_thu"), 0
-        ), args.toArray());
-
-        long maxAbs = raw.stream().mapToLong(p -> Math.abs(p.amount())).max().orElse(0L);
-        if (maxAbs == 0) return raw;
+        long max = raw.stream().mapToLong(RevenuePoint::amount).max().orElse(0L);
+        if (max == 0) return raw;
         return raw.stream().map(point -> new RevenuePoint(
-            point.label(), point.amount(),
-            Math.max(5, (int) Math.round(Math.abs(point.amount()) * 100.0 / maxAbs))
+            point.label(),
+            point.amount(),
+            Math.max(5, (int) Math.round(point.amount() * 100.0 / max))
         )).toList();
     }
 
@@ -246,8 +199,7 @@ public class AdminAnalyticsRepository {
         StringBuilder sql = new StringBuilder(
             "SELECT ct.san_pham_id, ct.ten_san_pham, dm.ten_danh_muc, " +
             "SUM(ct.so_luong) AS so_luong_ban, " +
-            "SUM(CASE WHEN dh.trang_thai='HOAN_TAT' THEN " +
-            "ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0) ELSE 0 END) AS doanh_thu " +
+            "SUM(CASE WHEN dh.trang_thai='HOAN_TAT' THEN ct.thanh_tien ELSE 0 END) AS doanh_thu " +
             "FROM chi_tiet_don_hang ct " +
             "JOIN don_hang dh ON dh.don_hang_id=ct.don_hang_id " +
             "JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id " +
@@ -279,7 +231,7 @@ public class AdminAnalyticsRepository {
             "COALESCE(NULLIF(MAX(kh.email),''), MAX(kh.so_dien_thoai), '—') AS lien_he, " +
             "COUNT(DISTINCT dh.don_hang_id) AS so_don, " +
             "COALESCE(SUM(CASE WHEN dh.trang_thai='HOAN_TAT' " +
-            "THEN ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0) ELSE 0 END),0) AS chi_tieu " +
+            "THEN ct.thanh_tien ELSE 0 END),0) AS chi_tieu " +
             "FROM khach_hang kh " +
             "JOIN don_hang dh ON dh.khach_hang_id=kh.khach_hang_id " +
             "JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id " +
