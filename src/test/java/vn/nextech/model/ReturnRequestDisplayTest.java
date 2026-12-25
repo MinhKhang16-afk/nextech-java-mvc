@@ -3,8 +3,12 @@ package vn.nextech.model;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReturnRequestDisplayTest {
 
@@ -51,6 +55,18 @@ class ReturnRequestDisplayTest {
     @Test
     void nullStatusHasSafeFallbackLabel() {
         assertEquals("Không xác định", request("DOI_HANG", null).statusLabel());
+    }
+
+    @Test
+    void adminTemplateUsesModelLabelsInsteadOfNestedTernaryExpressions() throws Exception {
+        String template = Files.readString(
+            Path.of("src/main/resources/templates/admin/returns.html")
+        );
+
+        assertTrue(template.contains("th:text=\"${r.requestTypeLabel()}\""));
+        assertTrue(template.contains("th:text=\"${r.statusLabel()}\""));
+        assertFalse(template.contains("r.status() == 'CHO_DUYET' ?"));
+        assertFalse(template.contains("r.requestType() == 'DOI_HANG' ?"));
     }
 
     @Test
