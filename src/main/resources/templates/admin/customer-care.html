@@ -16,6 +16,6 @@
 <td th:text="${c.productName()}">Sản phẩm</td>
 <td th:text="${c.type() == 'DOI_HANG' ? 'Đổi hàng' : (c.type() == 'TRA_HANG' ? 'Trả hàng' : 'Bảo hành')}">Đổi hàng</td>
 <td th:text="${c.quantity()}">1</td><td><span class="badge" th:text="${c.status()}">Trạng thái</span></td>
-<td><a class="link" th:href="${/quan-tri/cham-soc-khach-hang/{id}(id=c.id())}">Mở phiếu</a></td></tr>
+<td><a class="link" th:href="@{/quan-tri/cham-soc-khach-hang/{id}(id=${c.id()})}">Mở phiếu</a></td></tr>
 <tr th:if="${cases.isEmpty()}"><td colspan="8">Chưa có phiếu đổi, trả hoặc bảo hành.</td></tr></tbody></table></div></section>
 </main><footer th:replace="~{fragments :: footer}"></footer></body></html>
