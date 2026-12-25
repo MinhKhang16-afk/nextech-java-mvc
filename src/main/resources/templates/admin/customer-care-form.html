@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lập phiếu đổi trả & bảo hành | NEXTECH</title>
+<link rel="stylesheet" th:href="@{/assets/css/style.css}"><link rel="stylesheet" th:href="@{/assets/css/admin-records.css}"></head>
+<body><header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div>
+<main class="container section"><h1 class="admin-title">Lập phiếu xử lý khách hàng</h1>
+<div th:replace="~{admin/nav :: adminnav}"></div><section class="panel">
+<h2 th:text="${'Đơn hàng ' + order.code()}">Đơn hàng</h2>
+<p class="note">Ngày mua gốc: <strong th:text="${#temporals.format(order.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
+Thời hạn bảo hành kết thúc sau đúng 1 tháng kể từ mốc này và không được tính lại khi đổi 1–1.</p>
+<div class="tablewrap"><table><thead><tr><th>Sản phẩm</th><th>Đã mua</th><th>Đơn giá</th></tr></thead><tbody>
+<tr th:each="line : ${lines}"><td th:text="${line.productName()}">Sản phẩm</td><td th:text="${line.quantity()}">1</td>
+<td th:text="${#numbers.formatInteger(line.price(),3,'POINT') + '₫'}">0₫</td></tr></tbody></table></div>
+<p class="note" th:if="${order.status() != 'HOAN_TAT'}">Đơn chưa hoàn tất nên hệ thống không cho lập phiếu.</p>
+<form method="post" th:action="@{/quan-tri/cham-soc-khach-hang/tao}" th:object="${careForm}">
+<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+<input type="hidden" name="orderId" th:value="${order.id()}">
+<label>Loại nghiệp vụ<select class="input" th:field="*{type}" required>
+<option value="DOI_HANG">Đổi hàng</option><option value="TRA_HANG">Trả hàng và hoàn tiền</option><option value="BAO_HANH">Bảo hành</option></select></label>
+<label>Sản phẩm trong đơn<select class="input" th:field="*{productId}" required><option value="">Chọn sản phẩm</option>
+<option th:each="line : ${lines}" th:value="${line.productId()}"
+th:text="${line.productName() + ' — đã mua ' + line.quantity() + ' — ' + #numbers.formatInteger(line.price(),3,'POINT') + '₫'}">Sản phẩm</option></select></label>
+<label>Số lượng<input class="input" type="number" min="1" max="999" th:field="*{quantity}" required></label>
+<label>Sản phẩm thay thế (chỉ dùng khi đổi hàng)<select class="input" th:field="*{replacementProductId}">
+<option value="">Chọn sản phẩm thay thế</option><option th:each="p : ${products}" th:value="${p.id()}"
+th:text="${p.name() + ' — tồn ' + p.stock()}">Sản phẩm mới</option></select></label>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0"><input type="checkbox" th:field="*{restockReturnedProduct}">
+<span>Cho phép nhập lại sản phẩm thu hồi vào tồn kho bán được (chỉ chọn sau khi đã kiểm tra sản phẩm còn đủ điều kiện bán).</span></label>
+<label>Lý do / tình trạng sản phẩm<textarea class="input" th:field="*{reason}" rows="3" maxlength="500" required
+placeholder="Mô tả yêu cầu của khách và tình trạng sản phẩm"></textarea></label>
+<p class="note">Đổi hàng: không thay đổi doanh thu. Trả hàng: chỉ giảm doanh thu sau khi xác nhận hoàn tiền. Bảo hành: 5 ngày đầu đổi 1–1; từ ngày thứ 6 đến hết 1 tháng chuyển xưởng sửa chữa.</p>
+<div class="record-filter-actions"><button class="btn btn-orange" type="submit" th:disabled="${order.status() != 'HOAN_TAT'}">Tạo phiếu</button>
+<a class="btn btn-outline" th:href="${/quan-tri/don-hang/{id}(id=order.id())}">Quay lại đơn hàng</a></div></form>
+</section></main><footer th:replace="~{fragments :: footer}"></footer></body></html>
