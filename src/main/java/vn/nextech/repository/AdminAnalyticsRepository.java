@@ -82,7 +82,7 @@ public class AdminAnalyticsRepository {
             refunds = returned == null ? 0L : returned;
         } else {
             Long sales = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(ct.thanh_tien),0) FROM don_hang dh " +
+                "SELECT COALESCE(ROUND(SUM(ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0)),0),0) FROM don_hang dh " +
                 "JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id " +
                 "JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id " +
                 "WHERE dh.trang_thai='HOAN_TAT' AND dh.thoi_gian_dat >= ? " +
@@ -137,7 +137,7 @@ public class AdminAnalyticsRepository {
         } else {
             salesQuery = """
                 SELECT %s AS nhan, MIN(dh.thoi_gian_dat) AS event_at,
-                       COALESCE(SUM(ct.thanh_tien),0) AS doanh_thu
+                       COALESCE(ROUND(SUM(ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0)),0),0) AS doanh_thu
                 FROM don_hang dh
                 JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id
                 JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id
@@ -246,7 +246,8 @@ public class AdminAnalyticsRepository {
         StringBuilder sql = new StringBuilder(
             "SELECT ct.san_pham_id, ct.ten_san_pham, dm.ten_danh_muc, " +
             "SUM(ct.so_luong) AS so_luong_ban, " +
-            "SUM(CASE WHEN dh.trang_thai='HOAN_TAT' THEN ct.thanh_tien ELSE 0 END) AS doanh_thu " +
+            "SUM(CASE WHEN dh.trang_thai='HOAN_TAT' THEN " +
+            "ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0) ELSE 0 END) AS doanh_thu " +
             "FROM chi_tiet_don_hang ct " +
             "JOIN don_hang dh ON dh.don_hang_id=ct.don_hang_id " +
             "JOIN san_pham sp ON sp.san_pham_id=ct.san_pham_id " +
@@ -278,7 +279,7 @@ public class AdminAnalyticsRepository {
             "COALESCE(NULLIF(MAX(kh.email),''), MAX(kh.so_dien_thoai), '—') AS lien_he, " +
             "COUNT(DISTINCT dh.don_hang_id) AS so_don, " +
             "COALESCE(SUM(CASE WHEN dh.trang_thai='HOAN_TAT' " +
-            "THEN ct.thanh_tien ELSE 0 END),0) AS chi_tieu " +
+            "THEN ct.thanh_tien * GREATEST(dh.tong_tien - dh.phi_giao_hang,0) / NULLIF(dh.tam_tinh,0) ELSE 0 END),0) AS chi_tieu " +
             "FROM khach_hang kh " +
             "JOIN don_hang dh ON dh.khach_hang_id=kh.khach_hang_id " +
             "JOIN chi_tiet_don_hang ct ON ct.don_hang_id=dh.don_hang_id " +

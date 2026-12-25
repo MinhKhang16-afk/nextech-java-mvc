@@ -33,7 +33,8 @@ public class InventoryManagementService {
                      AND (p.sale_ket_thuc IS NULL OR p.sale_ket_thuc >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR))
                      THEN p.phan_tram_giam ELSE NULL END AS sale_percent_active,
                    COALESCE(s.sold_last_month, 0) AS sold_last_month,
-                   s.last_sold_at
+                   s.last_sold_at,
+                   COALESCE(w.workshop_stock, 0) AS workshop_stock
             FROM san_pham p
             JOIN danh_muc dm ON dm.danh_muc_id=p.danh_muc_id
             LEFT JOIN (
@@ -46,6 +47,15 @@ public class InventoryManagementService {
                   AND dh.trang_thai <> 'DA_HUY'
                 GROUP BY ct.san_pham_id
             ) s ON s.san_pham_id=p.san_pham_id
+            LEFT JOIN (
+                SELECT san_pham_id,
+                       GREATEST(SUM(CASE
+                         WHEN loai_bien_dong='GUI_XUONG' THEN so_luong
+                         WHEN loai_bien_dong='NHAN_SAU_SUA' THEN -so_luong
+                         ELSE 0 END), 0) AS workshop_stock
+                FROM lich_su_kho_loi
+                GROUP BY san_pham_id
+            ) w ON w.san_pham_id=p.san_pham_id
             WHERE p.trang_thai=1
             ORDER BY CASE WHEN p.so_luong_ton <= 5 THEN 0 ELSE 1 END,
                      p.so_luong_ton ASC, sold_last_month ASC, p.ten_san_pham ASC
@@ -65,6 +75,7 @@ public class InventoryManagementService {
                     originalPrice,
                     stock,
                     rs.getInt("so_luong_loi"),
+                    rs.getInt("workshop_stock"),
                     rs.getLong("sold_last_month"),
                     lastSold,
                     pct
@@ -156,6 +167,20 @@ public class InventoryManagementService {
             throw new IllegalArgumentException("Số lượng hàng sửa xong không hợp lệ.");
         }
         int before = lockStock(productId, "so_luong_ton");
+        Integer pendingAtWorkshop = jdbc.queryForObject("""
+            SELECT GREATEST(COALESCE(SUM(CASE
+                WHEN loai_bien_dong='GUI_XUONG' THEN so_luong
+                WHEN loai_bien_dong='NHAN_SAU_SUA' THEN -so_luong
+                ELSE 0 END), 0), 0)
+            FROM lich_su_kho_loi
+            WHERE san_pham_id=?
+            """, Integer.class, productId);
+        int availableForReceipt = pendingAtWorkshop == null ? 0 : pendingAtWorkshop;
+        if (quantity > availableForReceipt) {
+            throw new IllegalArgumentException(
+                "Số lượng nhận lại vượt số đã gửi xưởng. Đang chờ xưởng: " + availableForReceipt + "."
+            );
+        }
         if (before > 1_000_000 - quantity) {
             throw new IllegalArgumentException("Tồn kho bán được vượt giới hạn cho phép.");
         }
