@@ -7,7 +7,7 @@
   <span class="eyebrow">NEXTECH ADMIN / AFTER-SALES</span><h1 class="admin-title">Yêu cầu đổi trả / bảo hành</h1>
   <div th:replace="~{admin/nav :: adminnav}"></div>
   <section class="panel">
-    <p class="muted">Đổi hàng 1 đổi 1 và trả hàng hoàn tiền áp dụng trong 5 ngày từ ngày mua. Bảo hành sửa chữa áp dụng trong 1 tháng: nhận sản phẩm của khách, gửi xưởng, xác nhận sửa xong rồi bàn giao lại khách; không nhập thiết bị bảo hành vào kho bán.</p>
+    <p class="muted">Đổi hàng 1 đổi 1 và trả hàng hoàn tiền áp dụng trong 5 ngày từ ngày mua. Với sản phẩm lỗi thuộc bảo hành: 5 ngày đầu đổi 1 đổi 1; từ ngày thứ 6 đến hết 1 tháng, tiếp nhận sản phẩm, chuyển xưởng sửa chữa rồi bàn giao lại khách. Hàng bảo hành không nhập vào kho bán.</p>
     <div class="tablewrap"><table class="records-table">
       <thead><tr><th>Đơn hàng</th><th>Sản phẩm</th><th>Loại / Số lượng</th><th>Lý do khách hàng</th><th>Trạng thái</th><th>Ngày gửi</th><th>Xử lý</th></tr></thead>
       <tbody>
@@ -66,10 +66,16 @@
                 </form>
                 <small class="table-subtext">Chỉ xác nhận sau khi đã chuyển tiền thực tế. Khoản hoàn sẽ giảm doanh thu ròng.</small>
               </div>
-              <form th:if="${r.requestType() == 'BAO_HANH'}" method="post" th:action="@{/quan-tri/doi-tra/{id}/gui-xuong(id=${r.id()})}">
+              <form th:if="${r.requestType() == 'BAO_HANH' and warrantyOneToOneRequestIds.contains(r.id())}" method="post" th:action="@{/quan-tri/doi-tra/{id}/doi-hang(id=${r.id()})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input class="input" name="note" maxlength="500" placeholder="Mã IMEI / ghi chú đổi bảo hành" required>
+                <button class="btn btn-small btn-orange" type="submit">Đổi bảo hành 1–1 (5 ngày đầu)</button>
+                <small class="table-subtext">Không ghi nhận doanh thu mới; hạn bảo hành vẫn theo ngày mua ban đầu.</small>
+              </form>
+              <form th:if="${r.requestType() == 'BAO_HANH' and !warrantyOneToOneRequestIds.contains(r.id())}" method="post" th:action="@{/quan-tri/doi-tra/{id}/gui-xuong(id=${r.id()})}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <input class="input" name="note" maxlength="500" placeholder="Mã phiếu gửi xưởng / tình trạng bàn giao" required>
-                <button class="btn btn-small btn-orange" type="submit">Gửi xưởng sửa chữa</button>
+                <button class="btn btn-small btn-orange" type="submit">Gửi xưởng sửa chữa (ngày 6–1 tháng)</button>
               </form>
             </div>
             <form th:if="${r.status() == 'DANG_SUA_CHUA' and r.requestType() == 'BAO_HANH'}"
@@ -84,7 +90,8 @@
               <input class="input" name="note" maxlength="500" placeholder="Người nhận / xác nhận bàn giao" required>
               <button class="btn btn-small btn-orange" type="submit">Đã trả sản phẩm cho khách</button>
             </form>
-            <span class="muted" th:if="${r.status() == 'DA_DOI_HANG'}">Đã đổi 1 đổi 1. Doanh thu không đổi.</span>
+            <span class="muted" th:if="${r.status() == 'DA_DOI_HANG' and r.requestType() == 'BAO_HANH'}">Đã đổi bảo hành 1–1. Hạn bảo hành vẫn tính từ ngày mua ban đầu; doanh thu không đổi.</span>
+            <span class="muted" th:if="${r.status() == 'DA_DOI_HANG' and r.requestType() != 'BAO_HANH'}">Đã đổi 1 đổi 1. Doanh thu không đổi.</span>
             <span class="muted" th:if="${r.status() == 'DA_TRA_KHACH'}">Đã sửa xong và bàn giao lại thiết bị cho khách.</span>
             <span class="muted" th:if="${r.status() == 'TU_CHOI' or r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_BAO_HANH'}">Đã xử lý</span>
           </td>
