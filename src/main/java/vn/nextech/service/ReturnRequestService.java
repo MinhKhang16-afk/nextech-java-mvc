@@ -123,7 +123,21 @@ public class ReturnRequestService {
     public void markExchanged(long id, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
+        if (!"DOI_TRA".equals(r.requestType()))
+            throw new IllegalArgumentException("Chỉ yêu cầu đổi/trả mới được ghi nhận đổi hàng.");
         requests.updateStatus(id, "DA_DOI_HANG", cleanNote(note), r.restocked());
+    }
+
+    @Transactional
+    public void markWarrantyCompleted(long id, String note) {
+        ReturnRequest r = locked(id);
+        requireStatus(r, "DA_NHAN_HANG");
+        if (!"BAO_HANH".equals(r.requestType()))
+            throw new IllegalArgumentException("Chỉ yêu cầu bảo hành mới được ghi nhận hoàn tất bảo hành.");
+        String message = cleanNote(note);
+        if (message == null || message.isBlank())
+            throw new IllegalArgumentException("Hãy ghi rõ nội dung đã xử lý bảo hành.");
+        requests.updateStatus(id, "DA_BAO_HANH", message, r.restocked());
     }
 
     private ReturnRequest locked(long id) {

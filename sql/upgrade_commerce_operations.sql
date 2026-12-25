@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS yeu_cau_doi_tra (
     so_luong INT NOT NULL,
     loai_yeu_cau ENUM('DOI_TRA','BAO_HANH') NOT NULL,
     ly_do VARCHAR(1000) NOT NULL,
-    trang_thai ENUM('CHO_DUYET','DA_DUYET','TU_CHOI','DA_NHAN_HANG','DA_HOAN_TIEN','DA_DOI_HANG')
+    trang_thai ENUM('CHO_DUYET','DA_DUYET','TU_CHOI','DA_NHAN_HANG','DA_HOAN_TIEN','DA_DOI_HANG','DA_BAO_HANH')
         NOT NULL DEFAULT 'CHO_DUYET',
     ghi_chu_admin VARCHAR(500) NULL,
     da_nhap_lai_kho TINYINT(1) NOT NULL DEFAULT 0,

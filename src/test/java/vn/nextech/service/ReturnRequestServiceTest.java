@@ -2,6 +2,7 @@ package vn.nextech.service;
 
 import org.junit.jupiter.api.Test;
 import vn.nextech.model.ShopOrder;
+import vn.nextech.model.ReturnRequest;
 import vn.nextech.repository.OrderRepository;
 import vn.nextech.repository.ReturnRequestRepository;
 
@@ -67,6 +68,36 @@ class ReturnRequestServiceTest {
         service.request(10L, 20L, 5, 1, "BAO_HANH", "Thiết bị không khởi động được.");
 
         verify(requests).create(10L, 20L, 5, 1, "BAO_HANH", "Thiết bị không khởi động được.");
+    }
+
+    @Test
+    void completesWarrantyRequestWithAdminNote() {
+        ReturnRequest request = new ReturnRequest(
+            7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "BAO_HANH", "Thiết bị không khởi động được.",
+            "DA_NHAN_HANG", null, false, LocalDateTime.now()
+        );
+        when(requests.lockById(7L)).thenReturn(Optional.of(request));
+
+        service.markWarrantyCompleted(7L, "Đã thay cáp sạc và kiểm tra hoạt động.");
+
+        verify(requests).updateStatus(
+            7L, "DA_BAO_HANH", "Đã thay cáp sạc và kiểm tra hoạt động.", false
+        );
+    }
+
+    @Test
+    void refusesToCompleteReturnRequestAsWarranty() {
+        ReturnRequest request = new ReturnRequest(
+            8L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "DOI_TRA", "Sản phẩm bị lỗi màn hình.",
+            "DA_NHAN_HANG", null, false, LocalDateTime.now()
+        );
+        when(requests.lockById(8L)).thenReturn(Optional.of(request));
+
+        assertThrows(IllegalArgumentException.class,
+            () -> service.markWarrantyCompleted(8L, "Đã xử lý."));
+        verify(requests, never()).updateStatus(anyLong(), anyString(), any(), anyBoolean());
     }
 
     @Test

@@ -60,6 +60,14 @@ public class AdminReturnController {
             "Đã ghi nhận đổi hàng.");
     }
 
+    @PostMapping("/{id}/hoan-tat-bao-hanh")
+    public String completeWarranty(@PathVariable long id,
+                                   @RequestParam(required = false) String note,
+                                   RedirectAttributes flash) {
+        return perform(id, flash, () -> requests.markWarrantyCompleted(id, note),
+            "Đã ghi nhận hoàn tất bảo hành.");
+    }
+
     private String perform(long id, RedirectAttributes flash, Runnable action, String success) {
         try {
             action.run();

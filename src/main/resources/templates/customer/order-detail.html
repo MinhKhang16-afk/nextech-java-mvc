@@ -86,7 +86,7 @@
           <td th:text="${r.productName()}">Sản phẩm</td>
           <td th:text="${r.quantity()}">1</td>
           <td th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi trả</td>
-          <td th:text="${r.status()}">CHO_DUYET</td>
+          <td th:text="${r.status() == 'CHO_DUYET' ? 'Chờ cửa hàng duyệt' : (r.status() == 'DA_DUYET' ? 'Đã duyệt' : (r.status() == 'TU_CHOI' ? 'Từ chối' : (r.status() == 'DA_NHAN_HANG' ? 'Cửa hàng đã nhận sản phẩm' : (r.status() == 'DA_HOAN_TIEN' ? 'Đã hoàn tiền' : (r.status() == 'DA_DOI_HANG' ? 'Đã đổi hàng' : 'Đã hoàn tất bảo hành')))))}">Chờ cửa hàng duyệt</td>
           <td th:text="${r.adminNote() == null ? 'Đang chờ cửa hàng xử lý' : r.adminNote()}">Phản hồi</td>
         </tr></tbody>
       </table>
