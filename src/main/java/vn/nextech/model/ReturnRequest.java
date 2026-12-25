@@ -28,8 +28,37 @@ public record ReturnRequest(
     }
 
     public String stockDispositionLabel() {
-        return "HANG_LOI".equals(stockDisposition) ? "Kho hàng lỗi"
-            : ("HANG_TOT".equals(stockDisposition) ? "Kho bán được"
-            : ("KHONG_NHAP_KHO".equals(stockDisposition) ? "Thiết bị bảo hành của khách" : "Chưa phân loại"));
+        return switch (stockDisposition == null ? "" : stockDisposition) {
+            case "HANG_LOI" -> "Kho hàng lỗi";
+            case "HANG_TOT" -> "Kho bán được";
+            case "KHONG_NHAP_KHO" -> "Thiết bị bảo hành của khách";
+            default -> "Chưa phân loại";
+        };
+    }
+
+    public String requestTypeLabel() {
+        return switch (requestType == null ? "" : requestType) {
+            case "DOI_HANG" -> "Đổi hàng 1 đổi 1";
+            case "TRA_HANG" -> "Trả hàng hoàn tiền";
+            case "BAO_HANH" -> "Bảo hành 1 tháng";
+            case "DOI_TRA" -> "Đổi / trả cũ";
+            default -> "Yêu cầu khác";
+        };
+    }
+
+    public String statusLabel() {
+        return switch (status == null ? "" : status) {
+            case "CHO_DUYET" -> "Chờ duyệt";
+            case "DA_DUYET" -> "Đã duyệt – chờ nhận sản phẩm";
+            case "DA_NHAN_HANG" -> "Đã nhận sản phẩm";
+            case "DA_HOAN_TIEN" -> "Đã hoàn tiền";
+            case "DA_DOI_HANG" -> "Đã đổi hàng";
+            case "DANG_SUA_CHUA" -> "Đang sửa tại xưởng";
+            case "DA_SUA_XONG" -> "Đã sửa xong – chờ trả khách";
+            case "DA_TRA_KHACH" -> "Đã trả khách";
+            case "DA_BAO_HANH" -> "Đã bảo hành cũ";
+            case "TU_CHOI" -> "Từ chối";
+            default -> status == null || status.isBlank() ? "Không xác định" : status;
+        };
     }
 }
