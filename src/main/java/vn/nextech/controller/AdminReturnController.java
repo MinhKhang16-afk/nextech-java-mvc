@@ -21,7 +21,15 @@ public class AdminReturnController {
 
     @GetMapping
     public String list(Model model) {
-        model.addAttribute("requests", requests.allAdmin());
+        var allRequests = requests.allAdmin();
+        java.util.Set<Long> warrantyOneToOneRequestIds = new java.util.HashSet<>();
+        for (var request : allRequests) {
+            if (requests.warrantyOneToOneEligible(request)) {
+                warrantyOneToOneRequestIds.add(request.id());
+            }
+        }
+        model.addAttribute("requests", allRequests);
+        model.addAttribute("warrantyOneToOneRequestIds", warrantyOneToOneRequestIds);
         return "admin/returns";
     }
 
