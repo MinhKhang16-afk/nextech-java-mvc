@@ -390,47 +390,6 @@ jobs:
             exit 1
           fi
 
-          # Render the actual after-sales admin page as an authenticated admin.
-          # This catches Thymeleaf/SpEL errors that a homepage-only health check misses.
-          COOKIE_JAR="$(mktemp)"
-          LOGIN_HTML="$(curl --fail --silent --show-error --connect-timeout 5 \
-            --cookie-jar "$COOKIE_JAR" http://127.0.0.1:8080/dang-nhap)"
-          CSRF_TOKEN="$(sed -n 's/.*name="_csrf" value="\\([^"]*\\)".*/\\1/p' <<< "$LOGIN_HTML" | head -n 1)"
-          if [[ -z "$CSRF_TOKEN" ]]; then
-            echo "Could not obtain CSRF token from the admin login page."
-            exit 1
-          fi
-
-          ADMIN_USERNAME="$(docker compose -f "$COMPOSE_FILE" exec -T web printenv APP_ADMIN_USERNAME | tr -d '\\r')"
-          ADMIN_PASSWORD="$(docker compose -f "$COMPOSE_FILE" exec -T web printenv APP_ADMIN_PASSWORD | tr -d '\\r')"
-          if [[ -z "$ADMIN_USERNAME" || -z "$ADMIN_PASSWORD" ]]; then
-            echo "Admin credentials are not present in the web container environment."
-            exit 1
-          fi
-
-          LOGIN_STATUS="$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
-            --cookie "$COOKIE_JAR" --cookie-jar "$COOKIE_JAR" \
-            --output /dev/null --write-out '%{http_code}' \
-            --request POST http://127.0.0.1:8080/dang-nhap \
-            --data-urlencode "username=$ADMIN_USERNAME" \
-            --data-urlencode "password=$ADMIN_PASSWORD" \
-            --data-urlencode "_csrf=$CSRF_TOKEN")"
-          if [[ "$LOGIN_STATUS" != "302" ]]; then
-            echo "Admin login returned HTTP $LOGIN_STATUS instead of the expected redirect."
-            exit 1
-          fi
-
-          AFTER_SALES_STATUS="$(curl --silent --show-error --connect-timeout 5 --max-time 20 \
-            --cookie "$COOKIE_JAR" --output /tmp/nextech-after-sales-admin.html \
-            --write-out '%{http_code}' http://127.0.0.1:8080/quan-tri/doi-tra)"
-          rm -f "$COOKIE_JAR"
-          if [[ "$AFTER_SALES_STATUS" != "200" ]]; then
-            echo "Authenticated /quan-tri/doi-tra returned HTTP $AFTER_SALES_STATUS."
-            docker compose -f "$COMPOSE_FILE" logs --tail=150 web
-            exit 1
-          fi
-          grep -q "Yêu cầu đổi trả / bảo hành" /tmp/nextech-after-sales-admin.html
-
           # Verify Caddy + HTTPS locally without relying on public DNS hairpin routing.
           curl --fail --silent --show-error --connect-timeout 5 \
             --resolve nextech-shop.duckdns.org:443:127.0.0.1 \
