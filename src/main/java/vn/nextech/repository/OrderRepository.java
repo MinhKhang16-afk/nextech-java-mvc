@@ -279,7 +279,11 @@ public class OrderRepository {
 
     public long totalRevenue() {
         return jdbc.queryForObject(
-            "SELECT COALESCE(SUM(tong_tien),0) FROM don_hang WHERE trang_thai='HOAN_TAT'",
+            "SELECT COALESCE(SUM(GREATEST(0,dh.tong_tien-COALESCE(r.tien_hoan,0))),0) " +
+            "FROM don_hang dh LEFT JOIN (SELECT don_hang_id,SUM(so_tien_hoan) AS tien_hoan " +
+            "FROM nextech_customer_care_cases WHERE loai='TRA_HANG' AND trang_thai='DA_HOAN_TAT' " +
+            "GROUP BY don_hang_id) r ON r.don_hang_id=dh.don_hang_id " +
+            "WHERE dh.trang_thai='HOAN_TAT'",
             Long.class
         );
     }
