@@ -9,6 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ReturnRequestDisplayTest {
 
     private ReturnRequest request(String requestType, String status) {
+        return request(requestType, status, null);
+    }
+
+    private ReturnRequest request(String requestType, String status, String stockDisposition) {
         return new ReturnRequest(
             1L, 10L, "DH-10", 20L,
             5, "NEXTECH Phone", 1,
@@ -16,7 +20,7 @@ class ReturnRequestDisplayTest {
             null, false,
             LocalDateTime.of(2026, 12, 1, 10, 0),
             LocalDateTime.of(2026, 12, 1, 10, 0),
-            null, 0L, null
+            stockDisposition, 0L, null
         );
     }
 
@@ -52,16 +56,12 @@ class ReturnRequestDisplayTest {
     @Test
     void stockDispositionLabelsRemainAvailable() {
         assertEquals("Kho hàng lỗi",
-            request("TRA_HANG", "DA_NHAN_HANG")
-                .withStockDisposition("HANG_LOI").stockDispositionLabel());
+            request("TRA_HANG", "DA_NHAN_HANG", "HANG_LOI").stockDispositionLabel());
         assertEquals("Kho bán được",
-            request("TRA_HANG", "DA_NHAN_HANG")
-                .withStockDisposition("HANG_TOT").stockDispositionLabel());
+            request("TRA_HANG", "DA_NHAN_HANG", "HANG_TOT").stockDispositionLabel());
         assertEquals("Thiết bị bảo hành của khách",
-            request("BAO_HANH", "DA_NHAN_HANG")
-                .withStockDisposition("KHONG_NHAP_KHO").stockDispositionLabel());
+            request("BAO_HANH", "DA_NHAN_HANG", "KHONG_NHAP_KHO").stockDispositionLabel());
         assertEquals("Chưa phân loại",
-            request("TRA_HANG", "DA_NHAN_HANG")
-                .withStockDisposition(null).stockDispositionLabel());
+            request("TRA_HANG", "DA_NHAN_HANG", null).stockDispositionLabel());
     }
 }
