@@ -31,5 +31,5 @@ th:text="${p.name() + ' — tồn ' + p.stock()}">Sản phẩm mới</option></s
 placeholder="Mô tả yêu cầu của khách và tình trạng sản phẩm"></textarea></label>
 <p class="note">Đổi hàng: không thay đổi doanh thu. Trả hàng: chỉ giảm doanh thu sau khi xác nhận hoàn tiền. Bảo hành: 5 ngày đầu đổi 1–1; từ ngày thứ 6 đến hết 1 tháng chuyển xưởng sửa chữa.</p>
 <div class="record-filter-actions"><button class="btn btn-orange" type="submit" th:disabled="${order.status() != 'HOAN_TAT'}">Tạo phiếu</button>
-<a class="btn btn-outline" th:href="${/quan-tri/don-hang/{id}(id=order.id())}">Quay lại đơn hàng</a></div></form>
+<a class="btn btn-outline" th:href="@{/quan-tri/don-hang/{id}(id=${order.id()})}">Quay lại đơn hàng</a></div></form>
 </section></main><footer th:replace="~{fragments :: footer}"></footer></body></html>
