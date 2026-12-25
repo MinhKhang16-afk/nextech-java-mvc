@@ -46,7 +46,17 @@
 
   <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
     <h2>Yêu cầu đổi trả / bảo hành</h2>
-    <p class="muted">Gửi yêu cầu theo từng sản phẩm trong đơn đã hoàn tất. Cửa hàng sẽ xem xét và cập nhật kết quả trong tài khoản của bạn.</p>
+    <p class="muted">Đổi/trả được tiếp nhận trong vòng <strong th:text="${returnPolicy.returnWindowDays()}">5</strong> ngày kể từ khi đơn hàng chuyển sang trạng thái Hoàn tất. Sau thời hạn này, khách hàng có thể gửi yêu cầu bảo hành theo điều kiện trên phiếu bảo hành của sản phẩm.</p>
+    <p class="note" th:if="${returnPolicy.returnEligible()}">
+      Đơn hàng hoàn tất lúc <strong th:text="${#temporals.format(returnPolicy.completedAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
+      Hạn cuối đổi/trả: <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
+      Bạn vẫn có thể gửi yêu cầu đổi/trả hoặc bảo hành.
+    </p>
+    <p class="note" th:unless="${returnPolicy.returnEligible()}">
+      Đơn hàng đã hết thời hạn đổi/trả vào ngày
+      <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
+      Từ thời điểm này, hệ thống chỉ tiếp nhận yêu cầu bảo hành; cửa hàng sẽ kiểm tra thời hạn và điều kiện trên phiếu bảo hành.
+    </p>
     <div th:each="line : ${lines}" style="padding:14px 0;border-top:1px solid #eee">
       <strong th:text="${line.productName()}">Sản phẩm</strong>
       <form th:action="@{/tai-khoan/don-hang/{id}/doi-tra(id=${order.id()})}" method="post" style="margin-top:10px">
@@ -58,8 +68,8 @@
           </label>
           <label>Loại yêu cầu
             <select class="input" name="requestType" required>
-              <option value="DOI_TRA">Đổi / trả sản phẩm</option>
-              <option value="BAO_HANH">Bảo hành</option>
+              <option value="DOI_TRA" th:if="${returnPolicy.returnEligible()}">Đổi / trả sản phẩm (trong thời hạn 5 ngày)</option>
+              <option value="BAO_HANH">Yêu cầu bảo hành (theo điều kiện phiếu bảo hành)</option>
             </select>
           </label>
         </div>

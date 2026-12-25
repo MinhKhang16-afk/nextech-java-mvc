@@ -197,6 +197,9 @@ public class CustomerAccountController {
         model.addAttribute("history", orders.statusHistory(id));
         model.addAttribute("reviewedProductIds", productReviews.reviewedProductIds(id, account.id()));
         model.addAttribute("returnRequests", returnRequests.byOrder(id, account.id()));
+        if ("HOAN_TAT".equals(order.status())) {
+            model.addAttribute("returnPolicy", returnRequests.policyForOrder(id, order.createdAt()));
+        }
         return "customer/order-detail";
     }
 

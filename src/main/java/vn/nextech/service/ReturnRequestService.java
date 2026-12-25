@@ -1,5 +1,6 @@
 package vn.nextech.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.nextech.model.ReturnRequest;
@@ -7,15 +8,24 @@ import vn.nextech.repository.OrderRepository;
 import vn.nextech.repository.ReturnRequestRepository;
 
 import java.util.List;
+import java.time.LocalDateTime;
+import vn.nextech.model.ReturnPolicy;
 
 @Service
 public class ReturnRequestService {
     private final ReturnRequestRepository requests;
     private final OrderRepository orders;
+    private final int returnWindowDays;
 
-    public ReturnRequestService(ReturnRequestRepository requests, OrderRepository orders) {
+    public ReturnRequestService(
+            ReturnRequestRepository requests,
+            OrderRepository orders,
+            @Value("${app.after-sales.return-window-days:5}") int returnWindowDays) {
+        if (returnWindowDays < 1 || returnWindowDays > 30)
+            throw new IllegalArgumentException("RETURN_WINDOW_DAYS phải từ 1 đến 30.");
         this.requests = requests;
         this.orders = orders;
+        this.returnWindowDays = returnWindowDays;
     }
 
     @Transactional
@@ -37,12 +47,32 @@ public class ReturnRequestService {
         if (!"HOAN_TAT".equals(order.status()))
             throw new IllegalArgumentException("Chỉ đơn hàng đã hoàn tất mới có thể gửi yêu cầu đổi trả/bảo hành.");
 
+        if ("DOI_TRA".equals(normalizedType)) {
+            LocalDateTime completedAt = orders.completedAt(orderId).orElse(order.createdAt());
+            LocalDateTime returnDeadline = completedAt.plusDays(returnWindowDays);
+            if (LocalDateTime.now().isAfter(returnDeadline)) {
+                throw new IllegalArgumentException(
+                    "Đã hết thời hạn đổi/trả " + returnWindowDays
+                    + " ngày kể từ khi đơn hoàn tất. Bạn vẫn có thể gửi yêu cầu bảo hành; "
+                    + "cửa hàng sẽ kiểm tra điều kiện theo phiếu bảo hành của sản phẩm."
+                );
+            }
+        }
+
         int purchased = requests.purchasedQuantity(orderId, productId);
         int alreadyRequested = requests.activeRequestedQuantity(orderId, productId);
         if (purchased == 0 || quantity > purchased - alreadyRequested)
             throw new IllegalArgumentException("Số lượng yêu cầu vượt quá số lượng sản phẩm chưa gửi yêu cầu.");
 
         requests.create(orderId, accountId, productId, quantity, normalizedType, safeReason);
+    }
+
+    @Transactional(readOnly = true)
+    public ReturnPolicy policyForOrder(long orderId, LocalDateTime fallbackOrderDate) {
+        LocalDateTime completedAt = orders.completedAt(orderId).orElse(fallbackOrderDate);
+        LocalDateTime returnDeadline = completedAt.plusDays(returnWindowDays);
+        boolean returnEligible = !LocalDateTime.now().isAfter(returnDeadline);
+        return new ReturnPolicy(completedAt, returnDeadline, returnWindowDays, returnEligible);
     }
 
     @Transactional(readOnly = true)

@@ -126,6 +126,27 @@ public class OrderRepository {
         ).stream().findFirst();
     }
 
+    /**
+     * Returns the first time the order entered HOAN_TAT. Older orders without
+     * status history fall back to the order date so they do not receive a
+     * newly extended return window after this feature is introduced.
+     */
+    public java.util.Optional<LocalDateTime> completedAt(long orderId) {
+        return jdbc.query("""
+            SELECT COALESCE(MIN(h.changed_at), d.thoi_gian_dat) AS completed_at
+            FROM don_hang d
+            LEFT JOIN don_hang_lich_su h
+              ON h.don_hang_id=d.don_hang_id AND h.trang_thai='HOAN_TAT'
+            WHERE d.don_hang_id=?
+            GROUP BY d.don_hang_id, d.thoi_gian_dat
+            """,
+            (rs, row) -> {
+                Timestamp value = rs.getTimestamp("completed_at");
+                return value == null ? null : value.toLocalDateTime();
+            }, orderId
+        ).stream().filter(Objects::nonNull).findFirst();
+    }
+
     public List<OrderStatusEvent> statusHistory(long orderId) {
         return jdbc.query(
             "SELECT trang_thai, ghi_chu, changed_at FROM don_hang_lich_su " +
