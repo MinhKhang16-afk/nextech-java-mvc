@@ -59,7 +59,7 @@ done
 
 echo "Verifying after-sales table and finance columns..."
 "${COMPOSE[@]}" exec -T db sh -lc \
-  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=\047yeu_cau_doi_tra\047 AND COLUMN_NAME IN (\047phan_loai_hang_tra\047,\047so_tien_hoan\047,\047hoan_tien_at\047) ORDER BY ORDINAL_POSITION;"'
+  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra;"'
 
 echo "After-sales migrations completed. Backup: $BACKUP"
 echo "Next: docker compose -f compose.production.yaml up -d --build web"
