@@ -181,3 +181,119 @@ jobs:
       - name: Remove CI-only containers and volumes
         if: always()
         run: docker compose -f compose.production.yaml down -v --remove-orphans
+
+
+  deploy-production:
+    name: Deploy tested commit to EC2
+    needs: [verify, arm64-image, production-smoke]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/feature/ec2-readiness' &&
+      contains(github.event.head_commit.message, '[deploy]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Validate deployment secrets
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$EC2_HOST" || { echo "Missing GitHub secret: EC2_HOST"; exit 1; }
+          test -n "$EC2_USER" || { echo "Missing GitHub secret: EC2_USER"; exit 1; }
+          test -n "$EC2_SSH_PRIVATE_KEY" || { echo "Missing GitHub secret: EC2_SSH_PRIVATE_KEY"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\\n' "$EC2_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy exact CI-tested commit (application only)
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/id_ed25519 \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            "$EC2_USER@$EC2_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
+          set -Eeuo pipefail
+          RELEASE_SHA="$1"
+          APP_DIR="/opt/nextech/releases/nextech-candidate"
+          COMPOSE_FILE="$APP_DIR/compose.production.yaml"
+
+          cd "$APP_DIR"
+          test -d .git || { echo "Deployment directory is not a Git checkout: $APP_DIR"; exit 1; }
+          test -f .env || { echo "Production .env is missing; refusing deployment"; exit 1; }
+          test -f "$COMPOSE_FILE" || { echo "Production Compose file is missing"; exit 1; }
+          chmod 600 .env
+
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "Tracked files in the production checkout are modified; refusing to overwrite them."
+            git status --short
+            exit 1
+          fi
+
+          git fetch --prune origin feature/ec2-readiness
+          git cat-file -e "${RELEASE_SHA}^{commit}"
+          REMOTE_SHA="$(git rev-parse refs/remotes/origin/feature/ec2-readiness)"
+          if [ "$REMOTE_SHA" != "$RELEASE_SHA" ]; then
+            echo "The branch advanced while CI was running. Push a fresh release commit."
+            echo "CI tested: $RELEASE_SHA"
+            echo "Remote head: $REMOTE_SHA"
+            exit 1
+          fi
+
+          git checkout --detach "$RELEASE_SHA"
+          docker compose -f "$COMPOSE_FILE" config --quiet
+
+          docker image inspect nextech-web:release >/dev/null
+          docker tag nextech-web:release nextech-web:rollback
+
+          rollback_on_error() {
+            result=$?
+            if [ "$result" -ne 0 ]; then
+              echo "Deployment failed. Restoring the previous application image..."
+              docker tag nextech-web:rollback nextech-web:release || true
+              docker compose -f "$COMPOSE_FILE" up -d --no-deps web || true
+              docker compose -f "$COMPOSE_FILE" logs --tail=100 web || true
+            fi
+            exit "$result"
+          }
+          trap rollback_on_error EXIT
+
+          docker compose -f "$COMPOSE_FILE" build web
+          docker compose -f "$COMPOSE_FILE" up -d --no-deps web
+
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl --connect-timeout 3 --max-time 8 -fsS http://127.0.0.1:8080/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 3
+          done
+
+          if [ "$ready" != true ]; then
+            docker compose -f "$COMPOSE_FILE" ps
+            docker compose -f "$COMPOSE_FILE" logs --tail=150 web
+            exit 1
+          fi
+
+          echo "Deployment successful: $RELEASE_SHA"
+          docker compose -f "$COMPOSE_FILE" ps
+          trap - EXIT
+          REMOTE
+
+      - name: Verify public HTTPS website
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            --retry 6 --retry-delay 5 --retry-all-errors \
+            --connect-timeout 10 --max-time 30 \
+            https://nextech-shop.duckdns.org/ >/dev/null
+          echo "Public HTTPS health check passed."
