@@ -270,6 +270,32 @@ jobs:
           }
           trap rollback_on_error EXIT
 
+          # Older persistent MySQL volumes may predate the after-sales request table.
+          # Create the additive commerce schema before inspecting or altering its columns.
+          DB_TABLES="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+            'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW TABLES"')"
+          if ! grep -Fxq "yeu_cau_doi_tra" <<< "$DB_TABLES"; then
+            COMMERCE_MIGRATION="$APP_DIR/sql/upgrade_commerce_operations.sql"
+            test -f "$COMMERCE_MIGRATION"
+            umask 077
+            BACKUP_DIR="/opt/nextech/backups"
+            mkdir -p "$BACKUP_DIR"
+            chmod 700 "$BACKUP_DIR"
+            DB_BACKUP="$BACKUP_DIR/nextech_before_commerce_operations_$(date +%Y%m%d_%H%M%S).sql.gz"
+            docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'exec mysqldump --single-transaction --routines --triggers --events --no-tablespaces -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' \
+              | gzip > "$DB_BACKUP"
+            gzip -t "$DB_BACKUP"
+            docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < "$COMMERCE_MIGRATION"
+            DB_TABLES="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW TABLES"')"
+            grep -Fxq "yeu_cau_doi_tra" <<< "$DB_TABLES"
+            echo "Created the after-sales request table; backup saved at $DB_BACKUP"
+          else
+            echo "After-sales request table already exists."
+          fi
+
           # Add the warranty-completed enum value safely on existing production DBs.
           # Back up the database first; skip the migration if it is already applied.
           MIGRATION_FILE="$APP_DIR/sql/upgrade_after_sales_warranty.sql"

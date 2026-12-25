@@ -89,6 +89,28 @@ Configure Caddy on the host to reverse-proxy HTTP traffic to `127.0.0.1:8080`. F
 
 Then open `http://YOUR_EC2_PUBLIC_IP` in a browser.
 
+## Apply after-sales migrations to an existing production volume
+
+The SQL files mounted under `/docker-entrypoint-initdb.d` run only when MySQL initializes an empty data directory. They are **not** replayed automatically when an existing production volume is reused. If the after-sales screen returns HTTP 500 after an application update, check the application logs for a missing `yeu_cau_doi_tra` table or missing finance columns.
+
+From the repository root on EC2, run the migration helper:
+
+```bash
+chmod +x scripts/apply_after_sales_migrations.sh
+./scripts/apply_after_sales_migrations.sh
+```
+
+The helper first creates a gzip database backup in `backups/`, then applies these migrations in dependency order: commerce operations (creates the request table), warranty status, return/defective-stock finance columns, and separate exchange/return/warranty statuses. It does not delete existing order, customer, request, or product rows. Review the backup file before proceeding.
+
+Then rebuild only the web application:
+
+```bash
+docker compose -f compose.production.yaml up -d --build web
+docker compose -f compose.production.yaml logs --tail=120 web
+```
+
+Do not run `docker compose down -v`, and do not delete the MySQL volume.
+
 ## Backups
 
 Create a private backup folder and dump the database:
