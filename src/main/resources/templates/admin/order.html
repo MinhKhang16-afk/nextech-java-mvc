@@ -347,6 +347,12 @@
 
     </div>
 
+  <section class="panel" style="margin-top:22px">
+    <h2>Đổi hàng, trả hàng & bảo hành</h2>
+    <p class="note">Tạo phiếu xử lý theo sản phẩm của đơn này. Hệ thống giữ nguyên ngày mua gốc để tính thời hạn bảo hành.</p>
+    <a class="btn btn-orange" th:href="@{/quan-tri/cham-soc-khach-hang/tao(orderId=${order.id()})}">Lập phiếu đổi / trả / bảo hành</a>
+    <a class="btn btn-outline" th:href="@{/quan-tri/cham-soc-khach-hang}">Danh sách phiếu</a>
+  </section>
 </main>
 
 <footer th:replace="~{fragments :: footer}"></footer>
