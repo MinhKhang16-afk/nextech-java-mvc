@@ -131,6 +131,7 @@ jobs:
             nextech_loyalty_qualifying_spend
             nextech_loyalty_tier_reward_rules
             nextech_loyalty_birthday_issues
+            lich_su_kho_loi
           )
 
           docker compose -f compose.production.yaml exec -T db sh -lc \
@@ -157,6 +158,16 @@ jobs:
             'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra"' \
             | awk '$1 == "trang_thai" {print $2}')
           grep -q "DA_BAO_HANH" <<< "$warranty_status"
+
+          product_columns=$(docker compose -f compose.production.yaml exec -T db sh -lc \
+            'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM san_pham"' )
+          grep -q "^so_luong_loi" <<< "$product_columns"
+
+          request_columns=$(docker compose -f compose.production.yaml exec -T db sh -lc \
+            'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra"' )
+          grep -q "^phan_loai_hang_tra" <<< "$request_columns"
+          grep -q "^so_tien_hoan" <<< "$request_columns"
+          grep -q "^hoan_tien_at" <<< "$request_columns"
 
       - name: Verify Gemini-enabled application context with a CI-only key
         shell: bash
@@ -272,6 +283,33 @@ jobs:
             echo "Applied warranty status migration; backup saved at $DB_BACKUP"
           else
             echo "Warranty status migration already present; database schema unchanged."
+          fi
+
+          # Apply stock/finance migration only after a private, verified database backup.
+          MIGRATION_FILE="$APP_DIR/sql/upgrade_returns_inventory_finance.sql"
+          test -f "$MIGRATION_FILE"
+          PRODUCT_COLUMNS="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM san_pham"')"
+          REQUEST_COLUMNS="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra"')"
+          DB_TABLES="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW TABLES"')"
+          if ! grep -q "^so_luong_loi" <<< "$PRODUCT_COLUMNS" ||
+             ! grep -q "^phan_loai_hang_tra" <<< "$REQUEST_COLUMNS" ||
+             ! grep -q "^so_tien_hoan" <<< "$REQUEST_COLUMNS" ||
+             ! grep -q "^hoan_tien_at" <<< "$REQUEST_COLUMNS" ||
+             ! grep -Fxq "lich_su_kho_loi" <<< "$DB_TABLES"; then
+            umask 077
+            BACKUP_DIR="/opt/nextech/backups"
+            mkdir -p "$BACKUP_DIR"
+            chmod 700 "$BACKUP_DIR"
+            DB_BACKUP="$BACKUP_DIR/nextech_before_inventory_finance_$(date +%Y%m%d_%H%M%S).sql.gz"
+            docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'exec mysqldump --single-transaction --routines --triggers --events --no-tablespaces -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' \
+              | gzip > "$DB_BACKUP"
+            gzip -t "$DB_BACKUP"
+            docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < "$MIGRATION_FILE"
+            echo "Applied stock/finance migration; backup saved at $DB_BACKUP"
+          else
+            echo "Stock/finance migration already applied; schema unchanged."
           fi
 
           docker compose -f "$COMPOSE_FILE" build web

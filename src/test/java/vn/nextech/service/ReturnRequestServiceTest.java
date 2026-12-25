@@ -18,7 +18,8 @@ import static org.mockito.Mockito.*;
 class ReturnRequestServiceTest {
     private final ReturnRequestRepository requests = mock(ReturnRequestRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final ReturnRequestService service = new ReturnRequestService(requests, orders, 5);
+    private final InventoryManagementService inventory = mock(InventoryManagementService.class);
+    private final ReturnRequestService service = new ReturnRequestService(requests, orders, inventory, 5);
 
     private ShopOrder completedOrder(LocalDateTime orderedAt) {
         return new ShopOrder(
@@ -86,12 +87,82 @@ class ReturnRequestServiceTest {
         assertEquals(0, service.remainingRequestQuantity(10L, 5));
     }
 
+
+    @Test
+    void classifiesDefectiveReturnedProductIntoFaultyStock() {
+        ReturnRequest request = new ReturnRequest(
+            12L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "DOI_TRA", "Sản phẩm bị lỗi, không dùng được.",
+            "DA_DUYET", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            null, 0L, null
+        );
+        when(requests.lockById(12L)).thenReturn(Optional.of(request));
+
+        service.confirmReceived(12L, "HANG_LOI", "Màn hình không lên nguồn.");
+
+        verify(inventory).receiveDefectiveReturn(5, 1, 12L, "Màn hình không lên nguồn.");
+        verify(inventory, never()).restock(5, 1);
+        verify(requests).updateReceived(12L, "Màn hình không lên nguồn.", "HANG_LOI", false);
+    }
+
+    @Test
+    void classifiesGoodReturnedProductIntoSaleableStock() {
+        ReturnRequest request = new ReturnRequest(
+            13L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "DOI_TRA", "Khách đổi ý, sản phẩm còn nguyên vẹn.",
+            "DA_DUYET", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            null, 0L, null
+        );
+        when(requests.lockById(13L)).thenReturn(Optional.of(request));
+
+        service.confirmReceived(13L, "HANG_TOT", "Đã kiểm tra còn hoạt động tốt.");
+
+        verify(inventory).restock(5, 1);
+        verify(inventory, never()).receiveDefectiveReturn(anyInt(), anyInt(), anyLong(), anyString());
+        verify(requests).updateReceived(13L, "Đã kiểm tra còn hoạt động tốt.", "HANG_TOT", true);
+    }
+
+    @Test
+    void exchangeConsumesReplacementFromSaleableStockButDoesNotRefundRevenue() {
+        ReturnRequest request = new ReturnRequest(
+            14L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "DOI_TRA", "Máy lỗi nguồn.",
+            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "HANG_LOI", 0L, null
+        );
+        when(requests.lockById(14L)).thenReturn(Optional.of(request));
+
+        service.markExchanged(14L, "Đã xuất máy thay thế cùng SKU.");
+
+        verify(inventory).issueExchangeReplacement(5, 1);
+        verify(requests).updateStatus(14L, "DA_DOI_HANG", "Đã xuất máy thay thế cùng SKU.", false);
+        verify(requests, never()).updateRefunded(anyLong(), anyString(), anyLong());
+    }
+
+    @Test
+    void refundStoresNetAmountForRevenueAdjustment() {
+        ReturnRequest request = new ReturnRequest(
+            15L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "DOI_TRA", "Sản phẩm lỗi.",
+            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "HANG_LOI", 0L, null
+        );
+        when(requests.lockById(15L)).thenReturn(Optional.of(request));
+        when(requests.calculateRefundAmount(15L)).thenReturn(349000L);
+
+        long amount = service.markRefunded(15L, "Đã hoàn tiền qua chuyển khoản.");
+
+        assertEquals(349000L, amount);
+        verify(requests).updateRefunded(15L, "Đã hoàn tiền qua chuyển khoản.", 349000L);
+    }
+
     @Test
     void completesWarrantyRequestWithAdminNote() {
         ReturnRequest request = new ReturnRequest(
             7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "BAO_HANH", "Thiết bị không khởi động được.",
-            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now()
+            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "HANG_LOI", 0L, null
         );
         when(requests.lockById(7L)).thenReturn(Optional.of(request));
 
@@ -107,7 +178,8 @@ class ReturnRequestServiceTest {
         ReturnRequest request = new ReturnRequest(
             8L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "DOI_TRA", "Sản phẩm bị lỗi màn hình.",
-            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now()
+            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "HANG_LOI", 0L, null
         );
         when(requests.lockById(8L)).thenReturn(Optional.of(request));
 

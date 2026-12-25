@@ -26,6 +26,7 @@ services:
       - ./sql/upgrade_loyalty_program.sql:/docker-entrypoint-initdb.d/11-loyalty-program.sql:ro
       - ./sql/upgrade_loyalty_tiers_birthday.sql:/docker-entrypoint-initdb.d/12-loyalty-tiers-birthday.sql:ro
       - ./sql/upgrade_after_sales_warranty.sql:/docker-entrypoint-initdb.d/13-after-sales-warranty.sql:ro
+      - ./sql/upgrade_returns_inventory_finance.sql:/docker-entrypoint-initdb.d/14-returns-inventory-finance.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s

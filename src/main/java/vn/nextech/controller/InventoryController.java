@@ -25,8 +25,11 @@ public class InventoryController {
 
     @GetMapping("/lich-su")
     public String history(Model model) {
-        model.addAttribute("lowStockProducts", inventory.overview().stream()
+        var inventoryProducts = inventory.overview();
+        model.addAttribute("inventoryProducts", inventoryProducts);
+        model.addAttribute("lowStockProducts", inventoryProducts.stream()
             .filter(vn.nextech.model.InventoryProduct::lowStock).toList());
+        model.addAttribute("defectiveMovements", inventory.defectiveMovements());
         model.addAttribute("movements", jdbc.query("""
             SELECT * FROM lich_su_kho
             ORDER BY created_at DESC, lich_su_kho_id DESC
@@ -49,6 +52,36 @@ public class InventoryController {
             inventory.restock(id, quantity);
             flash.addFlashAttribute("message",
                 "Đã nhập thêm " + quantity + " sản phẩm vào kho. Lịch sử kho đã được cập nhật.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/kho/lich-su";
+    }
+
+    @PostMapping("/san-pham/{id}/loi/gui-xuong")
+    public String sendToWorkshop(@PathVariable int id,
+                                 @RequestParam int quantity,
+                                 @RequestParam(required = false) String note,
+                                 RedirectAttributes flash) {
+        try {
+            inventory.sendDefectiveToWorkshop(id, quantity, note);
+            flash.addFlashAttribute("message",
+                "Đã chuyển " + quantity + " sản phẩm lỗi đến xưởng. Tồn kho lỗi đã giảm tương ứng.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/kho/lich-su";
+    }
+
+    @PostMapping("/san-pham/{id}/loi/nhan-sua-chua")
+    public String receiveRepaired(@PathVariable int id,
+                                  @RequestParam int quantity,
+                                  @RequestParam(required = false) String note,
+                                  RedirectAttributes flash) {
+        try {
+            inventory.receiveRepairedFromWorkshop(id, quantity, note);
+            flash.addFlashAttribute("message",
+                "Đã nhập " + quantity + " sản phẩm sau sửa chữa vào tồn kho bán được.");
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("error", ex.getMessage());
         }

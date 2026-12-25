@@ -15,16 +15,19 @@ import vn.nextech.model.ReturnPolicy;
 public class ReturnRequestService {
     private final ReturnRequestRepository requests;
     private final OrderRepository orders;
+    private final InventoryManagementService inventory;
     private final int returnWindowDays;
 
     public ReturnRequestService(
             ReturnRequestRepository requests,
             OrderRepository orders,
+            InventoryManagementService inventory,
             @Value("${app.after-sales.return-window-days:5}") int returnWindowDays) {
         if (returnWindowDays < 1 || returnWindowDays > 30)
             throw new IllegalArgumentException("RETURN_WINDOW_DAYS phải từ 1 đến 30.");
         this.requests = requests;
         this.orders = orders;
+        this.inventory = inventory;
         this.returnWindowDays = returnWindowDays;
     }
 
@@ -110,20 +113,44 @@ public class ReturnRequestService {
     }
 
     @Transactional
-    public void confirmReceived(long id, boolean restock, String note) {
+    public void confirmReceived(long id, String stockDisposition, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_DUYET");
-        if (restock) requests.restockProduct(r.productId(), r.quantity());
-        requests.updateStatus(id, "DA_NHAN_HANG", cleanNote(note), restock);
+        String disposition = stockDisposition == null ? "" : stockDisposition.trim().toUpperCase(java.util.Locale.ROOT);
+        boolean restocked = false;
+
+        if ("DOI_TRA".equals(r.requestType())) {
+            if ("HANG_LOI".equals(disposition)) {
+                inventory.receiveDefectiveReturn(r.productId(), r.quantity(), r.id(), note);
+            } else if ("HANG_TOT".equals(disposition)) {
+                inventory.restock(r.productId(), r.quantity());
+                restocked = true;
+            } else {
+                throw new IllegalArgumentException("Hãy phân loại hàng đổi/trả là hàng lỗi hoặc hàng còn tốt.");
+            }
+        } else if ("BAO_HANH".equals(r.requestType())) {
+            if (!"KHONG_NHAP_KHO".equals(disposition)) {
+                throw new IllegalArgumentException("Sản phẩm bảo hành là tài sản của khách, không nhập vào tồn kho cửa hàng.");
+            }
+        } else {
+            throw new IllegalArgumentException("Loại yêu cầu không hợp lệ.");
+        }
+
+        requests.updateReceived(id, cleanNote(note), disposition, restocked);
     }
 
     @Transactional
-    public void markRefunded(long id, String note) {
+    public long markRefunded(long id, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
-        if (r.requestType().equals("BAO_HANH"))
-            throw new IllegalArgumentException("Yêu cầu bảo hành không được kết thúc bằng trạng thái hoàn tiền.");
-        requests.updateStatus(id, "DA_HOAN_TIEN", cleanNote(note), r.restocked());
+        if (!"DOI_TRA".equals(r.requestType()))
+            throw new IllegalArgumentException("Chỉ yêu cầu đổi/trả mới được ghi nhận hoàn tiền.");
+        long amount = requests.calculateRefundAmount(id);
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Không xác định được số tiền hoàn hoặc đơn hàng đã được hoàn đủ tiền.");
+        }
+        requests.updateRefunded(id, cleanNote(note), amount);
+        return amount;
     }
 
     @Transactional
@@ -132,6 +159,8 @@ public class ReturnRequestService {
         requireStatus(r, "DA_NHAN_HANG");
         if (!"DOI_TRA".equals(r.requestType()))
             throw new IllegalArgumentException("Chỉ yêu cầu đổi/trả mới được ghi nhận đổi hàng.");
+        // Same-SKU replacement comes out of saleable stock; an exchange is not a new sale.
+        inventory.issueExchangeReplacement(r.productId(), r.quantity());
         requests.updateStatus(id, "DA_DOI_HANG", cleanNote(note), r.restocked());
     }
 

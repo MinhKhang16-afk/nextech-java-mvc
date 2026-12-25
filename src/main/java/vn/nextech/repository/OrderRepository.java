@@ -306,9 +306,10 @@ public class OrderRepository {
     }
 
     public long totalRevenue() {
-        return jdbc.queryForObject(
-            "SELECT COALESCE(SUM(tong_tien),0) FROM don_hang WHERE trang_thai='HOAN_TAT'",
-            Long.class
-        );
+        return jdbc.queryForObject("""
+            SELECT COALESCE((SELECT SUM(tong_tien) FROM don_hang WHERE trang_thai='HOAN_TAT'),0)
+                 - COALESCE((SELECT SUM(so_tien_hoan) FROM yeu_cau_doi_tra
+                             WHERE trang_thai='DA_HOAN_TIEN'),0)
+            """, Long.class);
     }
 }

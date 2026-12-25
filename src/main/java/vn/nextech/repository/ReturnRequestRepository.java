@@ -33,7 +33,9 @@ public class ReturnRequestRepository {
             rs.getString("trang_thai"), rs.getString("ghi_chu_admin"),
             rs.getBoolean("da_nhap_lai_kho"),
             created == null ? null : created.toLocalDateTime(),
-            updated == null ? (created == null ? null : created.toLocalDateTime()) : updated.toLocalDateTime()
+            updated == null ? (created == null ? null : created.toLocalDateTime()) : updated.toLocalDateTime(),
+            rs.getString("phan_loai_hang_tra"), rs.getLong("so_tien_hoan"),
+            rs.getTimestamp("hoan_tien_at") == null ? null : rs.getTimestamp("hoan_tien_at").toLocalDateTime()
         );
     }
 
@@ -84,6 +86,45 @@ public class ReturnRequestRepository {
             VALUES (?, ?, ?, ?, ?, ?)
             """, orderId, accountId, productId, quantity, type, reason.trim());
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    public void updateReceived(long id, String note, String disposition, boolean restocked) {
+        jdbc.update("""
+            UPDATE yeu_cau_doi_tra
+            SET trang_thai='DA_NHAN_HANG', ghi_chu_admin=?, da_nhap_lai_kho=?,
+                phan_loai_hang_tra=?, updated_at=CURRENT_TIMESTAMP
+            WHERE yeu_cau_id=?
+            """, note, restocked, disposition, id);
+    }
+
+    public long calculateRefundAmount(long requestId) {
+        Long amount = jdbc.queryForObject("""
+            SELECT COALESCE(ROUND(LEAST(
+                (ct.thanh_tien * r.so_luong / NULLIF(ct.so_luong, 0))
+                    * (GREATEST(dh.tong_tien - dh.phi_giao_hang, 0) / NULLIF(dh.tam_tinh, 0)),
+                GREATEST(dh.tong_tien - dh.phi_giao_hang - COALESCE((
+                    SELECT SUM(r2.so_tien_hoan)
+                    FROM yeu_cau_doi_tra r2
+                    WHERE r2.don_hang_id=r.don_hang_id
+                      AND r2.trang_thai='DA_HOAN_TIEN'
+                ), 0), 0)
+            ), 0), 0)
+            FROM yeu_cau_doi_tra r
+            JOIN don_hang dh ON dh.don_hang_id=r.don_hang_id
+            JOIN chi_tiet_don_hang ct
+              ON ct.don_hang_id=r.don_hang_id AND ct.san_pham_id=r.san_pham_id
+            WHERE r.yeu_cau_id=?
+            """, Long.class, requestId);
+        return amount == null ? 0L : amount;
+    }
+
+    public void updateRefunded(long id, String note, long amount) {
+        jdbc.update("""
+            UPDATE yeu_cau_doi_tra
+            SET trang_thai='DA_HOAN_TIEN', ghi_chu_admin=?, so_tien_hoan=?,
+                hoan_tien_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
+            WHERE yeu_cau_id=?
+            """, note, amount, id);
     }
 
     public void updateStatus(long id, String status, String note, boolean restocked) {

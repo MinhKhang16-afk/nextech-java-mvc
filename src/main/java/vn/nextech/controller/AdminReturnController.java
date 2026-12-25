@@ -39,18 +39,25 @@ public class AdminReturnController {
 
     @PostMapping("/{id}/nhan-hang")
     public String receive(@PathVariable long id,
-                          @RequestParam(defaultValue = "false") boolean restock,
+                          @RequestParam String stockDisposition,
                           @RequestParam(required = false) String note,
                           RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.confirmReceived(id, restock, note),
-            restock ? "Đã xác nhận nhận hàng và nhập lại kho." : "Đã xác nhận nhận hàng.");
+        return perform(id, flash, () -> requests.confirmReceived(id, stockDisposition, note),
+            "Đã xác nhận tiếp nhận sản phẩm và cập nhật đúng kho hàng.");
     }
 
     @PostMapping("/{id}/hoan-tien")
     public String refund(@PathVariable long id, @RequestParam(required = false) String note,
                          RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.markRefunded(id, note),
-            "Đã ghi nhận Admin xác nhận hoàn tiền thủ công.");
+        try {
+            long amount = requests.markRefunded(id, note);
+            flash.addFlashAttribute("message",
+                "Đã ghi nhận hoàn tiền " + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,d", amount)
+                + " ₫. Doanh thu ròng đã giảm đúng số tiền hoàn.");
+        } catch (IllegalArgumentException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/quan-tri/doi-tra";
     }
 
     @PostMapping("/{id}/doi-hang")

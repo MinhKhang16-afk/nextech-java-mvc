@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.nextech.model.InventoryProduct;
+import vn.nextech.model.DefectiveInventoryMovement;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,7 +27,7 @@ public class InventoryManagementService {
 
         return jdbc.query("""
             SELECT p.san_pham_id, p.ma_san_pham, p.ten_san_pham, p.hinh_anh,
-                   p.gia_ban, p.so_luong_ton, dm.ten_danh_muc,
+                   p.gia_ban, p.so_luong_ton, p.so_luong_loi, dm.ten_danh_muc,
                    CASE WHEN p.phan_tram_giam > 0
                      AND (p.sale_bat_dau IS NULL OR p.sale_bat_dau <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR))
                      AND (p.sale_ket_thuc IS NULL OR p.sale_ket_thuc >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR))
@@ -63,11 +64,133 @@ public class InventoryManagementService {
                     rs.getString("hinh_anh"),
                     originalPrice,
                     stock,
+                    rs.getInt("so_luong_loi"),
                     rs.getLong("sold_last_month"),
                     lastSold,
                     pct
                 );
             }, from, to);
+    }
+
+    private int lockStock(int productId, String column) {
+        if (!"so_luong_ton".equals(column) && !"so_luong_loi".equals(column)) {
+            throw new IllegalArgumentException("Loại tồn kho không hợp lệ.");
+        }
+        Integer value = jdbc.query("""
+            SELECT %s FROM san_pham WHERE san_pham_id=? FOR UPDATE
+            """.formatted(column), rs -> rs.next() ? rs.getInt(1) : null, productId);
+        if (value == null) throw new IllegalArgumentException("Không tìm thấy sản phẩm.");
+        return value;
+    }
+
+    private void addDefectiveMovement(int productId, String stockType, String movementType,
+                                      int quantity, int before, int after,
+                                      Long returnRequestId, String note) {
+        jdbc.update("""
+            INSERT INTO lich_su_kho_loi
+              (san_pham_id, loai_ton, loai_bien_dong, so_luong, ton_truoc, ton_sau,
+               yeu_cau_id, ghi_chu)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, productId, stockType, movementType, quantity, before, after, returnRequestId, note);
+    }
+
+    @Transactional
+    public void receiveDefectiveReturn(int productId, int quantity, long returnRequestId, String note) {
+        if (productId <= 0 || quantity < 1 || quantity > 100000 || returnRequestId <= 0) {
+            throw new IllegalArgumentException("Thông tin nhập kho hàng lỗi không hợp lệ.");
+        }
+        int before = lockStock(productId, "so_luong_loi");
+        if (before > 1_000_000 - quantity) {
+            throw new IllegalArgumentException("Tồn kho hàng lỗi vượt giới hạn cho phép.");
+        }
+        int updated = jdbc.update(
+            "UPDATE san_pham SET so_luong_loi=so_luong_loi+? WHERE san_pham_id=?",
+            quantity, productId
+        );
+        if (updated != 1) throw new IllegalArgumentException("Không thể nhập hàng lỗi.");
+        addDefectiveMovement(productId, "HANG_LOI", "NHAP_LOI",
+            quantity, before, before + quantity, returnRequestId, cleanNote(note));
+    }
+
+    @Transactional
+    public void issueExchangeReplacement(int productId, int quantity) {
+        if (productId <= 0 || quantity < 1 || quantity > 100000) {
+            throw new IllegalArgumentException("Số lượng hàng đổi không hợp lệ.");
+        }
+        int before = lockStock(productId, "so_luong_ton");
+        if (before < quantity) {
+            throw new IllegalArgumentException(
+                "Không đủ tồn kho bán được để xuất sản phẩm thay thế. Cần "
+                + quantity + ", hiện còn " + before + "."
+            );
+        }
+        int updated = jdbc.update("""
+            UPDATE san_pham SET so_luong_ton=so_luong_ton-?
+            WHERE san_pham_id=? AND so_luong_ton>=?
+            """, quantity, productId, quantity);
+        if (updated != 1) throw new IllegalArgumentException("Không thể xuất sản phẩm thay thế.");
+        // Existing product stock trigger records this saleable-stock decrease in lich_su_kho.
+    }
+
+    @Transactional
+    public void sendDefectiveToWorkshop(int productId, int quantity, String note) {
+        if (productId <= 0 || quantity < 1 || quantity > 100000) {
+            throw new IllegalArgumentException("Số lượng gửi xưởng không hợp lệ.");
+        }
+        int before = lockStock(productId, "so_luong_loi");
+        if (before < quantity) {
+            throw new IllegalArgumentException("Số lượng hàng lỗi không đủ để gửi xưởng.");
+        }
+        int updated = jdbc.update("""
+            UPDATE san_pham SET so_luong_loi=so_luong_loi-?
+            WHERE san_pham_id=? AND so_luong_loi>=?
+            """, quantity, productId, quantity);
+        if (updated != 1) throw new IllegalArgumentException("Không thể chuyển hàng lỗi đến xưởng.");
+        addDefectiveMovement(productId, "HANG_LOI", "GUI_XUONG",
+            quantity, before, before - quantity, null, cleanNote(note));
+    }
+
+    @Transactional
+    public void receiveRepairedFromWorkshop(int productId, int quantity, String note) {
+        if (productId <= 0 || quantity < 1 || quantity > 100000) {
+            throw new IllegalArgumentException("Số lượng hàng sửa xong không hợp lệ.");
+        }
+        int before = lockStock(productId, "so_luong_ton");
+        if (before > 1_000_000 - quantity) {
+            throw new IllegalArgumentException("Tồn kho bán được vượt giới hạn cho phép.");
+        }
+        int updated = jdbc.update(
+            "UPDATE san_pham SET so_luong_ton=so_luong_ton+? WHERE san_pham_id=?",
+            quantity, productId
+        );
+        if (updated != 1) throw new IllegalArgumentException("Không thể nhập hàng sau sửa chữa.");
+        // Existing trigger records the saleable stock increase; this ledger records factory origin.
+        addDefectiveMovement(productId, "BAN_DUOC", "NHAN_SAU_SUA",
+            quantity, before, before + quantity, null, cleanNote(note));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DefectiveInventoryMovement> defectiveMovements() {
+        return jdbc.query("""
+            SELECT m.*, p.ma_san_pham, p.ten_san_pham
+            FROM lich_su_kho_loi m
+            JOIN san_pham p ON p.san_pham_id=m.san_pham_id
+            ORDER BY m.created_at DESC, m.lich_su_kho_loi_id DESC
+            LIMIT 300
+            """, (rs, row) -> new DefectiveInventoryMovement(
+                rs.getLong("lich_su_kho_loi_id"), rs.getInt("san_pham_id"),
+                rs.getString("ma_san_pham"), rs.getString("ten_san_pham"),
+                rs.getString("loai_ton"), rs.getString("loai_bien_dong"),
+                rs.getInt("so_luong"), rs.getInt("ton_truoc"), rs.getInt("ton_sau"),
+                rs.getObject("yeu_cau_id") == null ? null : rs.getLong("yeu_cau_id"),
+                rs.getString("ghi_chu"), rs.getTimestamp("created_at").toLocalDateTime()
+            ));
+    }
+
+    private String cleanNote(String note) {
+        if (note == null || note.isBlank()) return null;
+        String value = note.trim();
+        return value.length() <= 500 ? value : value.substring(0, 500);
     }
 
     @Transactional
