@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chi tiết phiếu chăm sóc khách hàng | NEXTECH</title>
+<link rel="stylesheet" th:href="@{/assets/css/style.css}"><link rel="stylesheet" th:href="@{/assets/css/admin-records.css}"></head>
+<body><header th:replace="~{fragments :: header}"></header><div th:replace="~{fragments :: alerts}"></div>
+<main class="container section"><h1 class="admin-title" th:text="${'Phiếu CS-' + careCase.id()}">Chi tiết phiếu</h1>
+<div th:replace="~{admin/nav :: adminnav}"></div><div class="checkout-layout">
+<section class="panel"><h2>Thông tin phiếu</h2><dl class="details">
+<dt>Mã đơn hàng</dt><dd th:text="${careCase.orderCode()}">DH</dd>
+<dt>Khách hàng</dt><dd th:text="${careCase.customerName()}">Khách</dd>
+<dt>Điện thoại</dt><dd th:text="${careCase.phone()}">SĐT</dd>
+<dt>Nghiệp vụ</dt><dd th:text="${careCase.type() == 'DOI_HANG' ? 'Đổi hàng' : (careCase.type() == 'TRA_HANG' ? 'Trả hàng' : 'Bảo hành')}">Đổi hàng</dd>
+<dt>Sản phẩm</dt><dd th:text="${careCase.productName()}">Sản phẩm</dd>
+<dt>Số lượng</dt><dd th:text="${careCase.quantity()}">1</dd>
+<dt>Sản phẩm thay thế</dt><dd th:text="${careCase.replacementProductName() == null ? '—' : careCase.replacementProductName()}">—</dd>
+<dt>Ngày mua gốc</dt><dd th:text="${#temporals.format(careCase.purchaseAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</dd>
+<dt>Hạn bảo hành gốc</dt><dd th:text="${careCase.warrantyExpiresAt() == null ? 'Không áp dụng' : #temporals.format(careCase.warrantyExpiresAt(),'dd/MM/yyyy HH:mm')}">—</dd>
+<dt>Hoàn tiền</dt><dd th:text="${#numbers.formatInteger(careCase.refundAmount(),3,'POINT') + '₫'}">0₫</dd>
+<dt>Lý do</dt><dd th:text="${careCase.reason()}">Lý do</dd>
+<dt>Trạng thái</dt><dd><span class="badge" th:text="${careCase.status()}">Trạng thái</span></dd>
+</dl><p class="note" th:text="${careCase.processingNote()}">Ghi chú xử lý</p></section>
+<aside class="panel"><h2>Thao tác xử lý</h2>
+<div th:if="${careCase.status() == 'CHO_XAC_NHAN'}">
+<p class="note" th:if="${careCase.type() == 'TRA_HANG'}">Khi xác nhận, hệ thống ghi nhận hoàn
+<strong th:text="${#numbers.formatInteger(careCase.refundAmount(),3,'POINT') + '₫'}">0₫</strong>
+và trừ số tiền này khỏi doanh thu thuần. Chỉ nhập lại kho nếu sản phẩm đã được kiểm tra và có thể bán lại.</p>
+<p class="note" th:if="${careCase.type() == 'DOI_HANG'}">Khi xác nhận, hệ thống trừ tồn kho sản phẩm thay thế. Doanh thu và tổng tiền đơn ban đầu không thay đổi.</p>
+<form method="post" th:action="${/quan-tri/cham-soc-khach-hang/{id}/xac-nhan(id=careCase.id())}">
+<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+<button class="btn btn-orange block" type="submit">Xác nhận xử lý phiếu</button></form></div>
+<div th:if="${careCase.type() == 'BAO_HANH' and careCase.warrantyMethod() == 'DOI_1_1'}">
+<p class="note">Bảo hành 1 đổi 1 trong 5 ngày đầu. Đã trừ tồn kho sản phẩm thay thế. Ngày hết hạn vẫn căn cứ ngày mua ban đầu.</p></div>
+<div th:if="${careCase.type() == 'BAO_HANH' and careCase.warrantyMethod() == 'SUA_CHUA' and nextWarrantyStatus != null}">
+<p class="note">Quy trình: tiếp nhận → chuyển xưởng → đang sửa → sửa xong → chờ khách nhận → đã trả khách. Không tính lại thời hạn bảo hành.</p>
+<form method="post" th:action="${/quan-tri/cham-soc-khach-hang/{id}/trang-thai(id=careCase.id())}">
+<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+<input type="hidden" name="status" th:value="${nextWarrantyStatus}">
+<button class="btn btn-orange block" type="submit" th:text="${nextWarrantyStatus == 'DANG_CHUYEN_XUONG' ? 'Chuyển sản phẩm về xưởng' : (nextWarrantyStatus == 'DANG_SUA_CHUA' ? 'Xưởng tiếp nhận sửa chữa' : (nextWarrantyStatus == 'DA_SUA_XONG' ? 'Xác nhận đã sửa xong' : (nextWarrantyStatus == 'CHO_KHACH_NHAN' ? 'Chuyển sang chờ khách nhận' : 'Xác nhận đã trả sản phẩm cho khách')))}">Cập nhật tiến trình</button>
+</form></div>
+<p class="note" th:if="${careCase.status() == 'DA_TRA_KHACH'}">Đã hoàn tất quy trình sửa chữa và bàn giao lại sản phẩm cho khách hàng.</p>
+<p class="note" th:if="${careCase.status() == 'DA_HOAN_TAT'}">Phiếu đã được xử lý xong.</p>
+<a class="btn btn-outline block" th:href="@{/quan-tri/cham-soc-khach-hang}">← Danh sách phiếu</a>
+<a class="btn btn-outline block" th:href="${/quan-tri/don-hang/{id}(id=careCase.orderId())}">Xem đơn hàng gốc</a>
+</aside></div></main><footer th:replace="~{fragments :: footer}"></footer></body></html>
