@@ -65,8 +65,8 @@
     <h2>Đổi trả &amp; bảo hành</h2>
     <p class="muted after-sales-intro">
       NEXTECH áp dụng 3 chính sách riêng: <strong>đổi hàng 1 đổi 1 trong 5 ngày</strong>,
-      <strong>trả hàng hoàn tiền trong 5 ngày</strong>, và <strong>bảo hành sửa chữa trong 1 tháng</strong>
-      kể từ ngày mua. Hàng bảo hành được gửi xưởng sửa và bàn giao lại cho chính khách hàng, không nhập vào kho bán.
+      <strong>trả hàng hoàn tiền trong 5 ngày</strong>, và <strong>bảo hành sản phẩm lỗi trong 1 tháng</strong>
+      kể từ ngày mua. Riêng bảo hành: 5 ngày đầu đổi 1–1; từ ngày thứ 6 đến hết 1 tháng, sản phẩm được chuyển xưởng sửa chữa rồi bàn giao lại cho bạn.
     </p>
     <div class="note">
       Ngày mua: <strong th:text="${#temporals.format(returnPolicy.purchaseAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
@@ -87,7 +87,7 @@
           <div>
             <strong th:text="${r.productName()}">Tên sản phẩm</strong>
             <div class="after-sales-meta">
-              <span th:text="${r.requestType() == 'DOI_HANG' ? 'Đổi hàng 1 đổi 1' : (r.requestType() == 'TRA_HANG' ? 'Trả hàng hoàn tiền' : (r.requestType() == 'BAO_HANH' ? 'Bảo hành sửa chữa 1 tháng' : 'Đổi / trả cũ'))}">Loại yêu cầu</span>
+              <span th:text="${r.requestType() == 'DOI_HANG' ? 'Đổi hàng 1 đổi 1' : (r.requestType() == 'TRA_HANG' ? 'Trả hàng hoàn tiền' : (r.requestType() == 'BAO_HANH' ? 'Bảo hành 1 tháng (5 ngày đầu đổi 1–1; sau đó sửa tại xưởng)' : 'Đổi / trả cũ'))}">Loại yêu cầu</span>
               · Số lượng: <strong th:text="${r.quantity()}">1</strong>
               · Mã yêu cầu #<span th:text="${r.id()}">1</span>
             </div>
@@ -99,7 +99,7 @@
               <span th:case="'DA_DUYET'">Đã duyệt – chờ tiếp nhận sản phẩm</span>
               <span th:case="'DA_NHAN_HANG'">Cửa hàng đã nhận sản phẩm</span>
               <span th:case="'DA_HOAN_TIEN'">Đã hoàn tiền – doanh thu ròng đã điều chỉnh</span>
-              <span th:case="'DA_DOI_HANG'">Đã đổi 1 đổi 1 – không thay đổi doanh thu</span>
+              <span th:case="'DA_DOI_HANG'" th:text="${r.requestType() == 'BAO_HANH' ? 'Đã đổi bảo hành 1–1; hạn vẫn tính từ ngày mua ban đầu' : 'Đã đổi 1 đổi 1 – không thay đổi doanh thu'}">Đã đổi 1 đổi 1 – không thay đổi doanh thu</span>
               <span th:case="'DANG_SUA_CHUA'">Sản phẩm đang được sửa tại xưởng</span>
               <span th:case="'DA_SUA_XONG'">Xưởng đã sửa xong – chờ bàn giao cho khách</span>
               <span th:case="'DA_TRA_KHACH'">Đã sửa chữa và bàn giao lại cho bạn</span>
@@ -154,7 +154,7 @@
               <option value="" disabled selected>Chọn loại yêu cầu</option>
               <option value="DOI_HANG" th:if="${returnPolicy.exchangeEligible()}">Đổi hàng 1 đổi 1 (trong 5 ngày)</option>
               <option value="TRA_HANG" th:if="${returnPolicy.returnEligible()}">Trả hàng hoàn tiền (trong 5 ngày)</option>
-              <option value="BAO_HANH" th:if="${returnPolicy.warrantyEligible()}">Bảo hành sửa chữa tại xưởng (trong 1 tháng)</option>
+              <option value="BAO_HANH" th:if="${returnPolicy.warrantyEligible()}">Bảo hành sản phẩm lỗi (5 ngày đầu đổi 1–1; ngày 6–1 tháng sửa tại xưởng)</option>
             </select>
           </label>
         </div>
