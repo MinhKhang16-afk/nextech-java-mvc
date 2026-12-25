@@ -53,6 +53,11 @@ class ReturnRequestDisplayTest {
     }
 
     @Test
+    void unknownOrNullRequestTypesHaveSafeFallbackLabels() {
+        assertEquals("Yêu cầu khác", request(null, "CHO_DUYET").requestTypeLabel());
+    }
+
+    @Test
     void nullStatusHasSafeFallbackLabel() {
         assertEquals("Không xác định", request("DOI_HANG", null).statusLabel());
     }
