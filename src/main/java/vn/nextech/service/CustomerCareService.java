@@ -8,12 +8,10 @@ import vn.nextech.model.PurchaseItem;
 import vn.nextech.repository.CustomerCareRepository;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Map;
 
 @Service
 public class CustomerCareService {
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Map<String, String> WARRANTY_TRANSITIONS = Map.of(
         "TIEP_NHAN", "DANG_CHUYEN_XUONG",
         "DANG_CHUYEN_XUONG", "DANG_SUA_CHUA",
@@ -43,7 +41,7 @@ public class CustomerCareService {
         if (form.getQuantity() > item.purchasedQuantity())
             throw new IllegalArgumentException("Số lượng vượt quá số lượng đã mua.");
 
-        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+        LocalDateTime now = cases.currentDateTime();
         LocalDateTime warrantyExpiry = item.purchasedAt().plusMonths(1);
         long refundAmount = 0L;
         Integer replacementProductId = null;
