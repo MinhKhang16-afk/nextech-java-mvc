@@ -51,6 +51,13 @@ public class CustomerCareRepository {
         );
     };
 
+    public java.time.LocalDateTime currentDateTime() {
+        return jdbc.queryForObject(
+            "SELECT CURRENT_TIMESTAMP",
+            (rs, row) -> rs.getTimestamp(1).toLocalDateTime()
+        );
+    }
+
     public List<CustomerCareCase> findAll() {
         return jdbc.query(CASE_SELECT + "ORDER BY c.created_at DESC, c.case_id DESC", CASE_MAPPER);
     }
