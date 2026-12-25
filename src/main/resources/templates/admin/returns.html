@@ -14,10 +14,10 @@
         <tr th:each="r : ${requests}">
           <td><a class="link" th:href="@{/quan-tri/don-hang/{id}(id=${r.orderId()})}" th:text="${r.orderCode()}">DH...</a></td>
           <td th:text="${r.productName()}">Sản phẩm</td>
-          <td><strong th:text="${r.requestType() == 'DOI_HANG' ? 'Đổi hàng 1 đổi 1' : (r.requestType() == 'TRA_HANG' ? 'Trả hàng hoàn tiền' : (r.requestType() == 'BAO_HANH' ? 'Bảo hành 1 tháng' : 'Đổi / trả cũ'))}">Loại yêu cầu</strong><small class="table-subtext" th:text="${'Số lượng: ' + r.quantity()}">1</small></td>
+          <td><strong th:text="${r.requestTypeLabel()}">Loại yêu cầu</strong><small class="table-subtext" th:text="${'Số lượng: ' + r.quantity()}">1</small></td>
           <td th:text="${r.reason()}">Lý do</td>
           <td>
-            <strong th:text="${r.status() == 'CHO_DUYET' ? 'Chờ duyệt' : (r.status() == 'DA_DUYET' ? 'Đã duyệt – chờ nhận sản phẩm' : (r.status() == 'DA_NHAN_HANG' ? 'Đã nhận sản phẩm' : (r.status() == 'DA_HOAN_TIEN' ? 'Đã hoàn tiền' : (r.status() == 'DA_DOI_HANG' ? 'Đã đổi hàng' : (r.status() == 'DANG_SUA_CHUA' ? 'Đang sửa tại xưởng' : (r.status() == 'DA_SUA_XONG' ? 'Đã sửa xong – chờ trả khách' : (r.status() == 'DA_TRA_KHACH' ? 'Đã trả khách' : (r.status() == 'DA_BAO_HANH' ? 'Đã bảo hành cũ' : (r.status() == 'TU_CHOI' ? 'Từ chối' : r.status()))))))))}">CHO_DUYET</strong>
+            <strong th:text="${r.statusLabel()}">Chờ duyệt</strong>
             <small class="table-subtext" th:if="${r.stockDisposition() != null}" th:text="${r.stockDispositionLabel()}">Kho hàng lỗi</small>
             <small class="table-subtext" th:if="${r.restocked()}">Đã cộng vào tồn bán được</small>
             <small class="table-subtext" th:if="${r.refundAmount() > 0}"
