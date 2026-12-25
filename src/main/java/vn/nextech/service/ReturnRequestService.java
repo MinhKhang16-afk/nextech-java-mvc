@@ -106,6 +106,21 @@ public class ReturnRequestService {
         return requests.findAllAdmin();
     }
 
+    /**
+     * A warranty request submitted within the first five days is entitled to
+     * a one-for-one replacement. Use the request timestamp, not the later
+     * warehouse-receipt timestamp, so shipping delays cannot remove eligibility.
+     */
+    @Transactional(readOnly = true)
+    public boolean warrantyOneToOneEligible(ReturnRequest request) {
+        if (request == null || !"BAO_HANH".equals(request.requestType())
+                || request.createdAt() == null) {
+            return false;
+        }
+        LocalDateTime purchaseAt = orders.get(request.orderId()).createdAt();
+        return !request.createdAt().isAfter(purchaseAt.plusDays(returnWindowDays));
+    }
+
     @Transactional
     public void approve(long id, String note) {
         ReturnRequest r = locked(id);
@@ -169,11 +184,26 @@ public class ReturnRequestService {
     public void markExchanged(long id, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
-        if (!"DOI_HANG".equals(r.requestType()) && !"DOI_TRA".equals(r.requestType()))
-            throw new IllegalArgumentException("Chỉ yêu cầu đổi hàng mới được ghi nhận đổi 1 đổi 1.");
+
+        boolean warrantyOneToOne = "BAO_HANH".equals(r.requestType());
+        if (!warrantyOneToOne
+                && !"DOI_HANG".equals(r.requestType())
+                && !"DOI_TRA".equals(r.requestType())) {
+            throw new IllegalArgumentException("Chỉ yêu cầu đổi hàng hoặc bảo hành trong 5 ngày đầu mới được đổi 1–1.");
+        }
+        if (warrantyOneToOne && !warrantyOneToOneEligible(r)) {
+            throw new IllegalArgumentException(
+                "Yêu cầu bảo hành được gửi sau 5 ngày đầu. Sản phẩm cần chuyển xưởng sửa chữa."
+            );
+        }
+
         // Same-SKU replacement comes out of saleable stock; an exchange is not a new sale.
         inventory.issueExchangeReplacement(r.productId(), r.quantity());
-        requests.updateStatus(id, "DA_DOI_HANG", cleanNote(note), r.restocked());
+        String adminNote = cleanNote(note);
+        if (warrantyOneToOne && (adminNote == null || adminNote.isBlank())) {
+            adminNote = "Đã đổi bảo hành 1–1 trong 5 ngày đầu. Hạn bảo hành vẫn tính từ ngày mua ban đầu.";
+        }
+        requests.updateStatus(id, "DA_DOI_HANG", adminNote, r.restocked());
     }
 
     @Transactional
@@ -181,7 +211,13 @@ public class ReturnRequestService {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
         requireWarranty(r);
-        requests.updateStatus(id, "DANG_SUA_CHUA", requiredNote(note, "Hãy ghi mã phiếu gửi xưởng hoặc tình trạng bàn giao."), false);
+        if (warrantyOneToOneEligible(r)) {
+            throw new IllegalArgumentException(
+                "Yêu cầu được gửi trong 5 ngày đầu nên phải xử lý bảo hành 1 đổi 1, không chuyển xưởng."
+            );
+        }
+        requests.updateStatus(id, "DANG_SUA_CHUA",
+            requiredNote(note, "Hãy ghi mã phiếu gửi xưởng hoặc tình trạng bàn giao."), false);
     }
 
     @Transactional
