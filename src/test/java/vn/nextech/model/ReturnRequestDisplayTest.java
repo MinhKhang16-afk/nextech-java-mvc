@@ -63,6 +63,11 @@ class ReturnRequestDisplayTest {
     }
 
     @Test
+    void blankStatusHasSafeFallbackLabel() {
+        assertEquals("Không xác định", request("DOI_HANG", "").statusLabel());
+    }
+
+    @Test
     void adminTemplateUsesModelLabelsInsteadOfNestedTernaryExpressions() throws Exception {
         String template = Files.readString(
             Path.of("src/main/resources/templates/admin/returns.html")
