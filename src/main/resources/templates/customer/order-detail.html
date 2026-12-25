@@ -44,52 +44,124 @@
     </table>
   </div>
 
+  <style>
+    .after-sales-intro { margin-bottom: 18px; }
+    .after-sales-order-note { border-left: 4px solid #2563eb; background: #eff6ff; padding: 12px 15px; border-radius: 8px; color: #1e3a8a; margin: 14px 0 20px; }
+    .after-sales-request { border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; margin: 14px 0; background: #fff; }
+    .after-sales-request-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+    .after-sales-status { display:inline-flex; align-items:center; border-radius:999px; padding:6px 11px; font-size:13px; font-weight:700; }
+    .after-sales-status--pending { background:#fff7ed; color:#9a3412; }
+    .after-sales-status--progress { background:#eff6ff; color:#1d4ed8; }
+    .after-sales-status--success { background:#ecfdf5; color:#047857; }
+    .after-sales-status--rejected { background:#fef2f2; color:#b91c1c; }
+    .after-sales-meta { color:#64748b; font-size:13px; margin:8px 0; }
+    .after-sales-admin-note { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; margin-top:12px; }
+    .after-sales-product { border-top:1px solid #e5e7eb; padding:18px 0; }
+    .after-sales-empty { background:#f8fafc; border:1px dashed #cbd5e1; padding:14px; border-radius:8px; color:#475569; }
+    @media(max-width:640px){.after-sales-request{padding:14px}.after-sales-request-head{display:block}}
+  </style>
+
   <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
-    <h2>Yêu cầu đổi trả / bảo hành</h2>
-    <p class="muted">Đổi/trả được tiếp nhận trong vòng <strong th:text="${returnPolicy.returnWindowDays()}">5</strong> ngày kể từ khi đơn hàng chuyển sang trạng thái Hoàn tất. Sau thời hạn này, khách hàng có thể gửi yêu cầu bảo hành theo điều kiện trên phiếu bảo hành của sản phẩm.</p>
+    <h2>Đổi trả &amp; bảo hành</h2>
+    <p class="muted after-sales-intro">
+      Theo dõi trạng thái yêu cầu ngay bên dưới. Cập nhật đổi trả/bảo hành được quản lý riêng,
+      không làm thay đổi trạng thái giao hàng của đơn đã hoàn tất.
+    </p>
     <p class="note" th:if="${returnPolicy.returnEligible()}">
-      Đơn hàng hoàn tất lúc <strong th:text="${#temporals.format(returnPolicy.completedAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
-      Hạn cuối đổi/trả: <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
-      Bạn vẫn có thể gửi yêu cầu đổi/trả hoặc bảo hành.
+      Thời hạn đổi/trả: <strong th:text="${returnPolicy.returnWindowDays() + ' ngày'}">5 ngày</strong>
+      kể từ khi đơn hoàn tất lúc
+      <strong th:text="${#temporals.format(returnPolicy.completedAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
+      Hạn cuối: <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
     </p>
     <p class="note" th:unless="${returnPolicy.returnEligible()}">
-      Đơn hàng đã hết thời hạn đổi/trả vào ngày
+      Đã hết hạn đổi/trả từ
       <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
-      Từ thời điểm này, hệ thống chỉ tiếp nhận yêu cầu bảo hành; cửa hàng sẽ kiểm tra thời hạn và điều kiện trên phiếu bảo hành.
+      Bạn vẫn có thể gửi yêu cầu bảo hành; cửa hàng sẽ đối chiếu điều kiện trên phiếu bảo hành.
     </p>
-    <div th:each="line : ${lines}" style="padding:14px 0;border-top:1px solid #eee">
+
+    <div class="after-sales-order-note">
+      <strong>Thông báo:</strong> Khi Admin duyệt, nhận hàng, đổi hàng, hoàn tiền hoặc hoàn tất bảo hành,
+      trạng thái mới sẽ hiển thị tại mục “Lịch sử xử lý yêu cầu” sau khi tải lại trang.
+    </div>
+
+    <section th:if="${!#lists.isEmpty(returnRequests)}">
+      <h3>Lịch sử xử lý yêu cầu</h3>
+      <article class="after-sales-request" th:each="r : ${returnRequests}">
+        <div class="after-sales-request-head">
+          <div>
+            <strong th:text="${r.productName()}">Tên sản phẩm</strong>
+            <div class="after-sales-meta">
+              <span th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi / trả</span>
+              · Số lượng: <strong th:text="${r.quantity()}">1</strong>
+              · Mã yêu cầu #<span th:text="${r.id()}">1</span>
+            </div>
+          </div>
+          <span class="after-sales-status"
+                th:classappend="${r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_DOI_HANG' or r.status() == 'DA_BAO_HANH' ? ' after-sales-status--success' : (r.status() == 'TU_CHOI' ? ' after-sales-status--rejected' : (r.status() == 'CHO_DUYET' ? ' after-sales-status--pending' : ' after-sales-status--progress'))}">
+            <span th:switch="${r.status()}">
+              <span th:case="'CHO_DUYET'">Đã gửi – chờ cửa hàng duyệt</span>
+              <span th:case="'DA_DUYET'">Đã duyệt – chờ tiếp nhận sản phẩm</span>
+              <span th:case="'DA_NHAN_HANG'">Cửa hàng đã nhận – đang xử lý</span>
+              <span th:case="'DA_HOAN_TIEN'">Đã hoàn tiền</span>
+              <span th:case="'DA_DOI_HANG'">Đã xác nhận đổi hàng</span>
+              <span th:case="'DA_BAO_HANH'">Đã hoàn tất bảo hành</span>
+              <span th:case="'TU_CHOI'">Yêu cầu bị từ chối</span>
+              <span th:case="*">Đang cập nhật</span>
+            </span>
+          </span>
+        </div>
+        <div class="after-sales-meta">
+          Ngày gửi: <strong th:text="${r.createdAt() == null ? '—' : #temporals.format(r.createdAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>
+          · Cập nhật gần nhất:
+          <strong th:text="${r.updatedAt() == null ? '—' : #temporals.format(r.updatedAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>
+        </div>
+        <p><strong>Lý do:</strong> <span th:text="${r.reason()}">Lý do khách hàng</span></p>
+        <div class="after-sales-admin-note" th:if="${r.adminNote() != null and !r.adminNote().isBlank()}">
+          <strong>Phản hồi từ NEXTECH:</strong>
+          <span th:text="${r.adminNote()}">Thông tin xử lý</span>
+        </div>
+        <div class="after-sales-admin-note" th:if="${r.restocked()}">
+          Sản phẩm đã được Admin xác nhận đủ điều kiện nhập lại kho.
+        </div>
+      </article>
+    </section>
+
+    <div th:if="${#lists.isEmpty(returnRequests)}" class="after-sales-empty">
+      Bạn chưa gửi yêu cầu đổi trả hoặc bảo hành cho đơn hàng này.
+    </div>
+
+    <h3 style="margin-top:24px">Gửi yêu cầu mới</h3>
+    <div th:each="line : ${lines}" class="after-sales-product">
       <strong th:text="${line.productName()}">Sản phẩm</strong>
-      <form th:action="@{/tai-khoan/don-hang/{id}/doi-tra(id=${order.id()})}" method="post" style="margin-top:10px">
+      <p class="after-sales-meta">
+        Số lượng đã mua: <span th:text="${line.quantity()}">1</span>
+        · Còn có thể gửi yêu cầu:
+        <strong th:text="${remainingRequestQuantities.get(line.productId())}">1</strong>
+      </p>
+      <form th:if="${remainingRequestQuantities.get(line.productId()) > 0}"
+            th:action="@{/tai-khoan/don-hang/{id}/doi-tra(id=${order.id()})}" method="post" style="margin-top:10px">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="productId" th:value="${line.productId()}">
         <div class="form-grid">
           <label>Số lượng
-            <input class="input" type="number" name="quantity" min="1" th:max="${line.quantity()}" value="1" required>
+            <input class="input" type="number" name="quantity" min="1"
+                   th:max="${remainingRequestQuantities.get(line.productId())}" value="1" required>
           </label>
           <label>Loại yêu cầu
             <select class="input" name="requestType" required>
-              <option value="DOI_TRA" th:if="${returnPolicy.returnEligible()}">Đổi / trả sản phẩm (trong thời hạn 5 ngày)</option>
-              <option value="BAO_HANH">Yêu cầu bảo hành (theo điều kiện phiếu bảo hành)</option>
+              <option value="DOI_TRA" th:if="${returnPolicy.returnEligible()}">Đổi / trả sản phẩm (trong thời hạn)</option>
+              <option value="BAO_HANH">Yêu cầu bảo hành (theo phiếu bảo hành)</option>
             </select>
           </label>
         </div>
         <label>Lý do (ít nhất 10 ký tự)
           <textarea class="input" name="reason" minlength="10" maxlength="1000" rows="3" required></textarea>
         </label>
-        <button class="btn btn-outline" type="submit">Gửi yêu cầu cho sản phẩm này</button>
+        <button class="btn btn-outline" type="submit">Gửi yêu cầu</button>
       </form>
-    </div>
-    <div th:if="${!returnRequests.isEmpty()}" style="margin-top:16px">
-      <h3>Yêu cầu đã gửi</h3>
-      <table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Loại</th><th>Trạng thái</th><th>Phản hồi</th></tr></thead>
-        <tbody><tr th:each="r : ${returnRequests}">
-          <td th:text="${r.productName()}">Sản phẩm</td>
-          <td th:text="${r.quantity()}">1</td>
-          <td th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi trả</td>
-          <td th:text="${r.status() == 'CHO_DUYET' ? 'Chờ cửa hàng duyệt' : (r.status() == 'DA_DUYET' ? 'Đã duyệt' : (r.status() == 'TU_CHOI' ? 'Từ chối' : (r.status() == 'DA_NHAN_HANG' ? 'Cửa hàng đã nhận sản phẩm' : (r.status() == 'DA_HOAN_TIEN' ? 'Đã hoàn tiền' : (r.status() == 'DA_DOI_HANG' ? 'Đã đổi hàng' : 'Đã hoàn tất bảo hành')))))}">Chờ cửa hàng duyệt</td>
-          <td th:text="${r.adminNote() == null ? 'Đang chờ cửa hàng xử lý' : r.adminNote()}">Phản hồi</td>
-        </tr></tbody>
-      </table>
+      <div th:if="${remainingRequestQuantities.get(line.productId()) == 0}" class="after-sales-empty">
+        Số lượng sản phẩm này đã có yêu cầu được tiếp nhận hoặc xử lý. Bạn có thể theo dõi kết quả trong lịch sử phía trên.
+      </div>
     </div>
   </div>
 

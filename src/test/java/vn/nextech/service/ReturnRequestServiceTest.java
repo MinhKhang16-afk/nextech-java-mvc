@@ -71,11 +71,27 @@ class ReturnRequestServiceTest {
     }
 
     @Test
+    void returnsOnlyUnrequestedQuantityForCustomerForm() {
+        when(requests.purchasedQuantity(10L, 5)).thenReturn(3);
+        when(requests.activeRequestedQuantity(10L, 5)).thenReturn(2);
+
+        assertEquals(1, service.remainingRequestQuantity(10L, 5));
+    }
+
+    @Test
+    void neverReturnsNegativeRemainingQuantity() {
+        when(requests.purchasedQuantity(10L, 5)).thenReturn(1);
+        when(requests.activeRequestedQuantity(10L, 5)).thenReturn(3);
+
+        assertEquals(0, service.remainingRequestQuantity(10L, 5));
+    }
+
+    @Test
     void completesWarrantyRequestWithAdminNote() {
         ReturnRequest request = new ReturnRequest(
             7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "BAO_HANH", "Thiết bị không khởi động được.",
-            "DA_NHAN_HANG", null, false, LocalDateTime.now()
+            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now()
         );
         when(requests.lockById(7L)).thenReturn(Optional.of(request));
 
@@ -91,7 +107,7 @@ class ReturnRequestServiceTest {
         ReturnRequest request = new ReturnRequest(
             8L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "DOI_TRA", "Sản phẩm bị lỗi màn hình.",
-            "DA_NHAN_HANG", null, false, LocalDateTime.now()
+            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now()
         );
         when(requests.lockById(8L)).thenReturn(Optional.of(request));
 

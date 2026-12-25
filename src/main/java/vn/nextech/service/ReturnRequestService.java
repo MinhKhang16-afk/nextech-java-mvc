@@ -76,6 +76,13 @@ public class ReturnRequestService {
     }
 
     @Transactional(readOnly = true)
+    public int remainingRequestQuantity(long orderId, int productId) {
+        int purchased = requests.purchasedQuantity(orderId, productId);
+        int alreadyRequested = requests.activeRequestedQuantity(orderId, productId);
+        return Math.max(0, purchased - alreadyRequested);
+    }
+
+    @Transactional(readOnly = true)
     public List<ReturnRequest> byOrder(long orderId, long accountId) {
         return requests.findByOrderAndAccount(orderId, accountId);
     }

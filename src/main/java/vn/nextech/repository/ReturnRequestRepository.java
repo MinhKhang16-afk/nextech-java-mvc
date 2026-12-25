@@ -25,12 +25,15 @@ public class ReturnRequestRepository {
 
     private static ReturnRequest map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         Timestamp created = rs.getTimestamp("created_at");
+        Timestamp updated = rs.getTimestamp("updated_at");
         return new ReturnRequest(
             rs.getLong("yeu_cau_id"), rs.getLong("don_hang_id"), rs.getString("ma_don_hang"),
             rs.getLong("tai_khoan_id"), rs.getInt("san_pham_id"), rs.getString("ten_san_pham"),
             rs.getInt("so_luong"), rs.getString("loai_yeu_cau"), rs.getString("ly_do"),
             rs.getString("trang_thai"), rs.getString("ghi_chu_admin"),
-            rs.getBoolean("da_nhap_lai_kho"), created == null ? null : created.toLocalDateTime()
+            rs.getBoolean("da_nhap_lai_kho"),
+            created == null ? null : created.toLocalDateTime(),
+            updated == null ? (created == null ? null : created.toLocalDateTime()) : updated.toLocalDateTime()
         );
     }
 
