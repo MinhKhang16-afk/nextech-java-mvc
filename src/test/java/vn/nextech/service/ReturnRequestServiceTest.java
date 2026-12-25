@@ -217,7 +217,7 @@ class ReturnRequestServiceTest {
         when(requests.lockById(8L)).thenReturn(Optional.of(request));
 
         assertThrows(IllegalArgumentException.class,
-            () -> service.markWarrantyCompleted(8L, "Đã xử lý."));
+            () -> service.sendWarrantyToWorkshop(8L, "Phiếu xưởng PX-002"));
         verify(requests, never()).updateStatus(anyLong(), anyString(), any(), anyBoolean());
     }
 
