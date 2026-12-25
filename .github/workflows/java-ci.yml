@@ -190,48 +190,28 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/feature/ec2-readiness' &&
       contains(github.event.head_commit.message, '[deploy]')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, ARM64]
     timeout-minutes: 25
     steps:
-      - name: Validate deployment secrets
-        env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
-          EC2_SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+      - name: Verify production runner and workspace
         run: |
           set -euo pipefail
-          test -n "$EC2_HOST" || { echo "Missing GitHub secret: EC2_HOST"; exit 1; }
-          test -n "$EC2_USER" || { echo "Missing GitHub secret: EC2_USER"; exit 1; }
-          test -n "$EC2_SSH_PRIVATE_KEY" || { echo "Missing GitHub secret: EC2_SSH_PRIVATE_KEY"; exit 1; }
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$EC2_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -T 10 -H "$EC2_HOST" >> ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+          APP_DIR="/opt/nextech/releases/nextech-candidate"
+          test -d "$APP_DIR/.git" || { echo "Production checkout not found: $APP_DIR"; exit 1; }
+          test -f "$APP_DIR/.env" || { echo "Production .env is missing"; exit 1; }
+          test -f "$APP_DIR/compose.production.yaml" || { echo "Production Compose file is missing"; exit 1; }
+          docker info >/dev/null
+          docker compose version
+          chmod 600 "$APP_DIR/.env"
 
       - name: Deploy exact CI-tested commit (application only)
-        env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
-          DEPLOY_SHA: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          ssh -i ~/.ssh/id_ed25519 \
-            -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes \
-            -o ConnectTimeout=15 \
-            "$EC2_USER@$EC2_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
           set -Eeuo pipefail
-          RELEASE_SHA="$1"
+          RELEASE_SHA="$GITHUB_SHA"
           APP_DIR="/opt/nextech/releases/nextech-candidate"
           COMPOSE_FILE="$APP_DIR/compose.production.yaml"
 
           cd "$APP_DIR"
-          test -d .git || { echo "Deployment directory is not a Git checkout: $APP_DIR"; exit 1; }
-          test -f .env || { echo "Production .env is missing; refusing deployment"; exit 1; }
-          test -f "$COMPOSE_FILE" || { echo "Production Compose file is missing"; exit 1; }
-          chmod 600 .env
-
           if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
             echo "Tracked files in the production checkout are modified; refusing to overwrite them."
             git status --short
@@ -250,7 +230,6 @@ jobs:
 
           git checkout --detach "$RELEASE_SHA"
           docker compose -f "$COMPOSE_FILE" config --quiet
-
           docker image inspect nextech-web:release >/dev/null
           docker tag nextech-web:release nextech-web:rollback
 
@@ -284,16 +263,11 @@ jobs:
             exit 1
           fi
 
+          # Verify Caddy + HTTPS locally without relying on public DNS hairpin routing.
+          curl --fail --silent --show-error --connect-timeout 5 \
+            --resolve nextech-shop.duckdns.org:443:127.0.0.1 \
+            https://nextech-shop.duckdns.org/ >/dev/null
+
           echo "Deployment successful: $RELEASE_SHA"
           docker compose -f "$COMPOSE_FILE" ps
           trap - EXIT
-          REMOTE
-
-      - name: Verify public HTTPS website
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error \
-            --retry 6 --retry-delay 5 --retry-all-errors \
-            --connect-timeout 10 --max-time 30 \
-            https://nextech-shop.duckdns.org/ >/dev/null
-          echo "Public HTTPS health check passed."
