@@ -213,16 +213,16 @@ public class CustomerAccountController {
         if ("HOAN_TAT".equals(order.status())) {
             model.addAttribute("returnPolicy", returnRequests.policyForOrder(id, order.createdAt()));
 
-            Map<Integer, List<vn.nextech.model.ReturnRequest>> requestsByProduct = new HashMap<>();
-            Map<Integer, Integer> remainingQuantities = new HashMap<>();
+            Map<Long, List<vn.nextech.model.ReturnRequest>> requestsByProduct = new HashMap<>();
+            Map<Long, Integer> remainingQuantities = new HashMap<>();
             for (var line : orderLines) {
                 requestsByProduct.computeIfAbsent(line.productId(), ignored -> new ArrayList<>());
                 remainingQuantities.putIfAbsent(
-                    line.productId(), returnRequests.remainingRequestQuantity(id, line.productId())
+                    line.productId(), returnRequests.remainingRequestQuantity(id, Math.toIntExact(line.productId()))
                 );
             }
             for (var request : orderReturnRequests) {
-                requestsByProduct.computeIfAbsent(request.productId(), ignored -> new ArrayList<>())
+                requestsByProduct.computeIfAbsent((long) request.productId(), ignored -> new ArrayList<>())
                     .add(request);
             }
             model.addAttribute("returnRequestsByProduct", requestsByProduct);
