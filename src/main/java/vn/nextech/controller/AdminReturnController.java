@@ -67,12 +67,25 @@ public class AdminReturnController {
             "Đã ghi nhận đổi hàng.");
     }
 
-    @PostMapping("/{id}/hoan-tat-bao-hanh")
-    public String completeWarranty(@PathVariable long id,
-                                   @RequestParam(required = false) String note,
-                                   RedirectAttributes flash) {
-        return perform(id, flash, () -> requests.markWarrantyCompleted(id, note),
-            "Đã ghi nhận hoàn tất bảo hành.");
+    @PostMapping("/{id}/gui-xuong")
+    public String sendWarrantyToWorkshop(@PathVariable long id, @RequestParam String note,
+                                         RedirectAttributes flash) {
+        return perform(id, flash, () -> requests.sendWarrantyToWorkshop(id, note),
+            "Đã chuyển sản phẩm bảo hành đến xưởng.");
+    }
+
+    @PostMapping("/{id}/xuong-sua-xong")
+    public String markWarrantyRepaired(@PathVariable long id, @RequestParam String note,
+                                       RedirectAttributes flash) {
+        return perform(id, flash, () -> requests.markWarrantyRepaired(id, note),
+            "Đã ghi nhận xưởng sửa chữa xong và kiểm tra sản phẩm.");
+    }
+
+    @PostMapping("/{id}/tra-khach")
+    public String returnWarrantyToCustomer(@PathVariable long id, @RequestParam String note,
+                                           RedirectAttributes flash) {
+        return perform(id, flash, () -> requests.returnWarrantyToCustomer(id, note),
+            "Đã xác nhận bàn giao sản phẩm bảo hành lại cho khách.");
     }
 
     private String perform(long id, RedirectAttributes flash, Runnable action, String success) {

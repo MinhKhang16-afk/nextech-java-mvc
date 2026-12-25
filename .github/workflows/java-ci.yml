@@ -158,6 +158,15 @@ jobs:
             'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra"' \
             | awk '$1 == "trang_thai" {print $2}')
           grep -q "DA_BAO_HANH" <<< "$warranty_status"
+          grep -q "DANG_SUA_CHUA" <<< "$warranty_status"
+          grep -q "DA_SUA_XONG" <<< "$warranty_status"
+          grep -q "DA_TRA_KHACH" <<< "$warranty_status"
+
+          request_type_definition=$(docker compose -f compose.production.yaml exec -T db sh -lc \
+            'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra"' \
+            | awk '$1 == "loai_yeu_cau" {print $2}')
+          grep -q "DOI_HANG" <<< "$request_type_definition"
+          grep -q "TRA_HANG" <<< "$request_type_definition"
 
           product_columns=$(docker compose -f compose.production.yaml exec -T db sh -lc \
             'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM san_pham"' )
@@ -310,6 +319,31 @@ jobs:
             echo "Applied stock/finance migration; backup saved at $DB_BACKUP"
           else
             echo "Stock/finance migration already applied; schema unchanged."
+          fi
+
+          # Add separate exchange/return request types and a staged warranty workflow.
+          FLOW_MIGRATION="$APP_DIR/sql/upgrade_after_sales_separate_flows.sql"
+          test -f "$FLOW_MIGRATION"
+          REQUEST_COLUMNS="$(docker compose -f "$COMPOSE_FILE" exec -T db sh -lc 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM yeu_cau_doi_tra"')"
+          TYPE_DEFINITION="$(awk '$1 == "loai_yeu_cau" {print $2}' <<< "$REQUEST_COLUMNS")"
+          STATUS_DEFINITION="$(awk '$1 == "trang_thai" {print $2}' <<< "$REQUEST_COLUMNS")"
+          if [[ "$TYPE_DEFINITION" != *"DOI_HANG"* || "$TYPE_DEFINITION" != *"TRA_HANG"* ||
+                "$STATUS_DEFINITION" != *"DANG_SUA_CHUA"* || "$STATUS_DEFINITION" != *"DA_SUA_XONG"* ||
+                "$STATUS_DEFINITION" != *"DA_TRA_KHACH"* ]]; then
+            umask 077
+            BACKUP_DIR="/opt/nextech/backups"
+            mkdir -p "$BACKUP_DIR"
+            chmod 700 "$BACKUP_DIR"
+            DB_BACKUP="$BACKUP_DIR/nextech_before_after_sales_flows_$(date +%Y%m%d_%H%M%S).sql.gz"
+            docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'exec mysqldump --single-transaction --routines --triggers --events --no-tablespaces -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' \
+              | gzip > "$DB_BACKUP"
+            gzip -t "$DB_BACKUP"
+            docker compose -f "$COMPOSE_FILE" exec -T db sh -lc \
+              'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < "$FLOW_MIGRATION"
+            echo "Applied separate after-sales flow migration; backup saved at $DB_BACKUP"
+          else
+            echo "Separate after-sales types and workshop statuses already present."
           fi
 
           docker compose -f "$COMPOSE_FILE" build web

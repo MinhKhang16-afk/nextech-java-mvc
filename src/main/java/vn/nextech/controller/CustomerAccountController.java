@@ -211,7 +211,7 @@ public class CustomerAccountController {
         model.addAttribute("returnRequests", orderReturnRequests);
 
         if ("HOAN_TAT".equals(order.status())) {
-            model.addAttribute("returnPolicy", returnRequests.policyForOrder(id, order.createdAt()));
+            model.addAttribute("returnPolicy", returnRequests.policyForOrder(order.createdAt()));
 
             Map<Long, List<vn.nextech.model.ReturnRequest>> requestsByProduct = new HashMap<>();
             Map<Long, Integer> remainingQuantities = new HashMap<>();

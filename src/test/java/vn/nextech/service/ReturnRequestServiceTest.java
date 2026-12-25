@@ -29,46 +29,63 @@ class ReturnRequestServiceTest {
         );
     }
 
-    private void prepareOrder(LocalDateTime completedAt) {
+    private void prepareOrder(LocalDateTime purchaseAt) {
         when(orders.lockOwnedByAccount(10L, 20L))
-            .thenReturn(Optional.of(completedOrder(completedAt.minusDays(1))));
-        when(orders.completedAt(10L)).thenReturn(Optional.of(completedAt));
+            .thenReturn(Optional.of(completedOrder(purchaseAt)));
         when(requests.purchasedQuantity(10L, 5)).thenReturn(1);
         when(requests.activeRequestedQuantity(10L, 5)).thenReturn(0);
     }
 
     @Test
-    void acceptsReturnWithinFiveDaysFromCompletion() {
-        LocalDateTime completedAt = LocalDateTime.now().minusDays(4);
-        prepareOrder(completedAt);
+    void acceptsExchangeWithinFiveDaysFromPurchase() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(4);
+        prepareOrder(purchaseAt);
 
-        service.request(10L, 20L, 5, 1, "DOI_TRA", "Sản phẩm bị lỗi màn hình.");
+        service.request(10L, 20L, 5, 1, "DOI_HANG", "Sản phẩm bị lỗi màn hình.");
 
-        verify(requests).create(10L, 20L, 5, 1, "DOI_TRA", "Sản phẩm bị lỗi màn hình.");
+        verify(requests).create(10L, 20L, 5, 1, "DOI_HANG", "Sản phẩm bị lỗi màn hình.");
     }
 
     @Test
-    void rejectsReturnAfterFiveDays() {
-        LocalDateTime completedAt = LocalDateTime.now().minusDays(6);
-        prepareOrder(completedAt);
+    void acceptsReturnWithinFiveDaysFromPurchase() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(4);
+        prepareOrder(purchaseAt);
 
-        IllegalArgumentException error = assertThrows(
-            IllegalArgumentException.class,
-            () -> service.request(10L, 20L, 5, 1, "DOI_TRA", "Sản phẩm bị lỗi màn hình.")
-        );
+        service.request(10L, 20L, 5, 1, "TRA_HANG", "Sản phẩm không dùng được.");
 
-        assertTrue(error.getMessage().contains("hết thời hạn đổi/trả"));
+        verify(requests).create(10L, 20L, 5, 1, "TRA_HANG", "Sản phẩm không dùng được.");
+    }
+
+    @Test
+    void rejectsExchangeAndReturnAfterFiveDays() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(6);
+        prepareOrder(purchaseAt);
+
+        assertThrows(IllegalArgumentException.class,
+            () -> service.request(10L, 20L, 5, 1, "DOI_HANG", "Sản phẩm bị lỗi màn hình."));
+        assertThrows(IllegalArgumentException.class,
+            () -> service.request(10L, 20L, 5, 1, "TRA_HANG", "Sản phẩm bị lỗi màn hình."));
         verify(requests, never()).create(anyLong(), anyLong(), anyInt(), anyInt(), anyString(), anyString());
     }
 
     @Test
-    void acceptsWarrantyRequestAfterReturnWindow() {
-        LocalDateTime completedAt = LocalDateTime.now().minusDays(20);
-        prepareOrder(completedAt);
+    void acceptsWarrantyRequestWithinOneMonthFromPurchase() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(29);
+        prepareOrder(purchaseAt);
 
         service.request(10L, 20L, 5, 1, "BAO_HANH", "Thiết bị không khởi động được.");
 
         verify(requests).create(10L, 20L, 5, 1, "BAO_HANH", "Thiết bị không khởi động được.");
+    }
+
+    @Test
+    void rejectsWarrantyRequestAfterOneMonth() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusMonths(1).minusDays(1);
+        prepareOrder(purchaseAt);
+
+        assertThrows(IllegalArgumentException.class,
+            () -> service.request(10L, 20L, 5, 1, "BAO_HANH", "Thiết bị không khởi động được."));
+        verify(requests, never()).create(anyLong(), anyLong(), anyInt(), anyInt(), anyString(), anyString());
     }
 
     @Test
@@ -157,20 +174,36 @@ class ReturnRequestServiceTest {
     }
 
     @Test
-    void completesWarrantyRequestWithAdminNote() {
-        ReturnRequest request = new ReturnRequest(
+    void warrantyMustBeSentToWorkshopRepairedAndReturnedToCustomer() {
+        ReturnRequest received = new ReturnRequest(
             7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "BAO_HANH", "Thiết bị không khởi động được.",
             "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now(),
-            "HANG_LOI", 0L, null
+            "KHONG_NHAP_KHO", 0L, null
         );
-        when(requests.lockById(7L)).thenReturn(Optional.of(request));
-
-        service.markWarrantyCompleted(7L, "Đã thay cáp sạc và kiểm tra hoạt động.");
-
-        verify(requests).updateStatus(
-            7L, "DA_BAO_HANH", "Đã thay cáp sạc và kiểm tra hoạt động.", false
+        ReturnRequest repairing = new ReturnRequest(
+            7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "BAO_HANH", "Thiết bị không khởi động được.",
+            "DANG_SUA_CHUA", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "KHONG_NHAP_KHO", 0L, null
         );
+        ReturnRequest repaired = new ReturnRequest(
+            7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "BAO_HANH", "Thiết bị không khởi động được.",
+            "DA_SUA_XONG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "KHONG_NHAP_KHO", 0L, null
+        );
+        when(requests.lockById(7L)).thenReturn(Optional.of(received), Optional.of(repairing), Optional.of(repaired));
+
+        service.sendWarrantyToWorkshop(7L, "Phiếu xưởng PX-001");
+        service.markWarrantyRepaired(7L, "Đã thay cáp nguồn, test đạt.");
+        service.returnWarrantyToCustomer(7L, "Khách đã nhận lại thiết bị.");
+
+        verify(requests).updateStatus(7L, "DANG_SUA_CHUA", "Phiếu xưởng PX-001", false);
+        verify(requests).updateStatus(7L, "DA_SUA_XONG", "Đã thay cáp nguồn, test đạt.", false);
+        verify(requests).updateStatus(7L, "DA_TRA_KHACH", "Khách đã nhận lại thiết bị.", false);
+        verify(inventory, never()).restock(anyInt(), anyInt());
+        verify(inventory, never()).receiveDefectiveReturn(anyInt(), anyInt(), anyLong(), anyString());
     }
 
     @Test
@@ -189,24 +222,23 @@ class ReturnRequestServiceTest {
     }
 
     @Test
-    void policyMarksReturnWindowExpiredAfterFiveDays() {
-        LocalDateTime completedAt = LocalDateTime.now().minusDays(6);
-        when(orders.completedAt(10L)).thenReturn(Optional.of(completedAt));
+    void policyUsesPurchaseDateForFiveDayExchangeAndOneMonthWarranty() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(6);
+        var policy = service.policyForOrder(purchaseAt);
 
-        var policy = service.policyForOrder(10L, completedAt.minusDays(1));
-
-        assertEquals(5, policy.returnWindowDays());
-        assertEquals(completedAt.plusDays(5), policy.returnDeadline());
+        assertEquals(purchaseAt, policy.purchaseAt());
+        assertEquals(purchaseAt.plusDays(5), policy.exchangeDeadline());
+        assertEquals(purchaseAt.plusDays(5), policy.returnDeadline());
+        assertEquals(purchaseAt.plusMonths(1), policy.warrantyDeadline());
+        assertFalse(policy.exchangeEligible());
         assertFalse(policy.returnEligible());
+        assertTrue(policy.warrantyEligible());
     }
 
     @Test
-    void policyKeepsReturnAvailableWithinFiveDays() {
-        LocalDateTime completedAt = LocalDateTime.now().minusDays(2);
-        when(orders.completedAt(10L)).thenReturn(Optional.of(completedAt));
-
-        var policy = service.policyForOrder(10L, completedAt.minusDays(1));
-
-        assertTrue(policy.returnEligible());
+    void policyDisablesAfterSalesAfterOneMonth() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusMonths(1).minusDays(1);
+        var policy = service.policyForOrder(purchaseAt);
+        assertFalse(policy.anyEligible());
     }
 }

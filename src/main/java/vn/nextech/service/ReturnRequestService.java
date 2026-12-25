@@ -39,8 +39,10 @@ public class ReturnRequestService {
         if (quantity < 1 || quantity > 999)
             throw new IllegalArgumentException("Số lượng yêu cầu không hợp lệ.");
         String normalizedType = type == null ? "" : type.trim().toUpperCase(java.util.Locale.ROOT);
-        if (!"DOI_TRA".equals(normalizedType) && !"BAO_HANH".equals(normalizedType))
+        if (!"DOI_HANG".equals(normalizedType) && !"TRA_HANG".equals(normalizedType)
+                && !"BAO_HANH".equals(normalizedType) && !"DOI_TRA".equals(normalizedType)) {
             throw new IllegalArgumentException("Loại yêu cầu không hợp lệ.");
+        }
         String safeReason = reason == null ? "" : reason.trim();
         if (safeReason.length() < 10 || safeReason.length() > 1000)
             throw new IllegalArgumentException("Lý do cần từ 10 đến 1.000 ký tự.");
@@ -50,16 +52,18 @@ public class ReturnRequestService {
         if (!"HOAN_TAT".equals(order.status()))
             throw new IllegalArgumentException("Chỉ đơn hàng đã hoàn tất mới có thể gửi yêu cầu đổi trả/bảo hành.");
 
-        if ("DOI_TRA".equals(normalizedType)) {
-            LocalDateTime completedAt = orders.completedAt(orderId).orElse(order.createdAt());
-            LocalDateTime returnDeadline = completedAt.plusDays(returnWindowDays);
-            if (LocalDateTime.now().isAfter(returnDeadline)) {
+        LocalDateTime purchaseAt = order.createdAt();
+        LocalDateTime now = LocalDateTime.now();
+        if ("DOI_HANG".equals(normalizedType) || "TRA_HANG".equals(normalizedType)
+                || "DOI_TRA".equals(normalizedType)) {
+            if (now.isAfter(purchaseAt.plusDays(returnWindowDays))) {
                 throw new IllegalArgumentException(
-                    "Đã hết thời hạn đổi/trả " + returnWindowDays
-                    + " ngày kể từ khi đơn hoàn tất. Bạn vẫn có thể gửi yêu cầu bảo hành; "
-                    + "cửa hàng sẽ kiểm tra điều kiện theo phiếu bảo hành của sản phẩm."
+                    "Đã hết thời hạn đổi hàng/trả hàng " + returnWindowDays
+                    + " ngày kể từ ngày mua. Sản phẩm lỗi vẫn có thể gửi bảo hành trong 1 tháng."
                 );
             }
+        } else if ("BAO_HANH".equals(normalizedType) && now.isAfter(purchaseAt.plusMonths(1))) {
+            throw new IllegalArgumentException("Đã hết thời hạn bảo hành 1 tháng kể từ ngày mua sản phẩm.");
         }
 
         int purchased = requests.purchasedQuantity(orderId, productId);
@@ -71,11 +75,18 @@ public class ReturnRequestService {
     }
 
     @Transactional(readOnly = true)
-    public ReturnPolicy policyForOrder(long orderId, LocalDateTime fallbackOrderDate) {
-        LocalDateTime completedAt = orders.completedAt(orderId).orElse(fallbackOrderDate);
-        LocalDateTime returnDeadline = completedAt.plusDays(returnWindowDays);
-        boolean returnEligible = !LocalDateTime.now().isAfter(returnDeadline);
-        return new ReturnPolicy(completedAt, returnDeadline, returnWindowDays, returnEligible);
+    public ReturnPolicy policyForOrder(LocalDateTime purchaseAt) {
+        LocalDateTime exchangeDeadline = purchaseAt.plusDays(returnWindowDays);
+        LocalDateTime returnDeadline = exchangeDeadline;
+        LocalDateTime warrantyDeadline = purchaseAt.plusMonths(1);
+        LocalDateTime now = LocalDateTime.now();
+        return new ReturnPolicy(
+            purchaseAt, exchangeDeadline, returnDeadline, warrantyDeadline,
+            returnWindowDays, 1,
+            !now.isAfter(exchangeDeadline),
+            !now.isAfter(returnDeadline),
+            !now.isAfter(warrantyDeadline)
+        );
     }
 
     @Transactional(readOnly = true)
@@ -119,7 +130,8 @@ public class ReturnRequestService {
         String disposition = stockDisposition == null ? "" : stockDisposition.trim().toUpperCase(java.util.Locale.ROOT);
         boolean restocked = false;
 
-        if ("DOI_TRA".equals(r.requestType())) {
+        if ("DOI_HANG".equals(r.requestType()) || "TRA_HANG".equals(r.requestType())
+                || "DOI_TRA".equals(r.requestType())) {
             if ("HANG_LOI".equals(disposition)) {
                 inventory.receiveDefectiveReturn(r.productId(), r.quantity(), r.id(), note);
             } else if ("HANG_TOT".equals(disposition)) {
@@ -143,8 +155,8 @@ public class ReturnRequestService {
     public long markRefunded(long id, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
-        if (!"DOI_TRA".equals(r.requestType()))
-            throw new IllegalArgumentException("Chỉ yêu cầu đổi/trả mới được ghi nhận hoàn tiền.");
+        if (!"TRA_HANG".equals(r.requestType()) && !"DOI_TRA".equals(r.requestType()))
+            throw new IllegalArgumentException("Chỉ yêu cầu trả hàng mới được ghi nhận hoàn tiền.");
         long amount = requests.calculateRefundAmount(id);
         if (amount <= 0) {
             throw new IllegalArgumentException("Không xác định được số tiền hoàn hoặc đơn hàng đã được hoàn đủ tiền.");
@@ -157,23 +169,46 @@ public class ReturnRequestService {
     public void markExchanged(long id, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
-        if (!"DOI_TRA".equals(r.requestType()))
-            throw new IllegalArgumentException("Chỉ yêu cầu đổi/trả mới được ghi nhận đổi hàng.");
+        if (!"DOI_HANG".equals(r.requestType()) && !"DOI_TRA".equals(r.requestType()))
+            throw new IllegalArgumentException("Chỉ yêu cầu đổi hàng mới được ghi nhận đổi 1 đổi 1.");
         // Same-SKU replacement comes out of saleable stock; an exchange is not a new sale.
         inventory.issueExchangeReplacement(r.productId(), r.quantity());
         requests.updateStatus(id, "DA_DOI_HANG", cleanNote(note), r.restocked());
     }
 
     @Transactional
-    public void markWarrantyCompleted(long id, String note) {
+    public void sendWarrantyToWorkshop(long id, String note) {
         ReturnRequest r = locked(id);
         requireStatus(r, "DA_NHAN_HANG");
-        if (!"BAO_HANH".equals(r.requestType()))
-            throw new IllegalArgumentException("Chỉ yêu cầu bảo hành mới được ghi nhận hoàn tất bảo hành.");
-        String message = cleanNote(note);
-        if (message == null || message.isBlank())
-            throw new IllegalArgumentException("Hãy ghi rõ nội dung đã xử lý bảo hành.");
-        requests.updateStatus(id, "DA_BAO_HANH", message, r.restocked());
+        requireWarranty(r);
+        requests.updateStatus(id, "DANG_SUA_CHUA", requiredNote(note, "Hãy ghi mã phiếu gửi xưởng hoặc tình trạng bàn giao."), false);
+    }
+
+    @Transactional
+    public void markWarrantyRepaired(long id, String note) {
+        ReturnRequest r = locked(id);
+        requireStatus(r, "DANG_SUA_CHUA");
+        requireWarranty(r);
+        requests.updateStatus(id, "DA_SUA_XONG", requiredNote(note, "Hãy ghi kết quả sửa chữa và kiểm tra."), false);
+    }
+
+    @Transactional
+    public void returnWarrantyToCustomer(long id, String note) {
+        ReturnRequest r = locked(id);
+        requireStatus(r, "DA_SUA_XONG");
+        requireWarranty(r);
+        requests.updateStatus(id, "DA_TRA_KHACH", requiredNote(note, "Hãy ghi xác nhận bàn giao lại sản phẩm cho khách."), false);
+    }
+
+    private void requireWarranty(ReturnRequest request) {
+        if (!"BAO_HANH".equals(request.requestType()))
+            throw new IllegalArgumentException("Chỉ yêu cầu bảo hành mới có quy trình gửi xưởng.");
+    }
+
+    private String requiredNote(String note, String error) {
+        String value = cleanNote(note);
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(error);
+        return value;
     }
 
     private ReturnRequest locked(long id) {

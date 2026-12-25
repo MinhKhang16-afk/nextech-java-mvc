@@ -3,11 +3,20 @@ package vn.nextech.model;
 import java.time.LocalDateTime;
 
 /**
- * Customer-facing after-sales eligibility calculated from the order completion time.
+ * After-sales deadlines are measured from the purchase/order time.
  */
 public record ReturnPolicy(
-    LocalDateTime completedAt,
+    LocalDateTime purchaseAt,
+    LocalDateTime exchangeDeadline,
     LocalDateTime returnDeadline,
-    int returnWindowDays,
-    boolean returnEligible
-) {}
+    LocalDateTime warrantyDeadline,
+    int exchangeWindowDays,
+    int warrantyWindowMonths,
+    boolean exchangeEligible,
+    boolean returnEligible,
+    boolean warrantyEligible
+) {
+    public boolean anyEligible() {
+        return exchangeEligible || returnEligible || warrantyEligible;
+    }
+}

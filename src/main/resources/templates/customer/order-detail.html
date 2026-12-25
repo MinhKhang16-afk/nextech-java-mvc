@@ -64,20 +64,16 @@
   <div class="panel" style="margin-top:22px" th:if="${order.status() == 'HOAN_TAT'}">
     <h2>Đổi trả &amp; bảo hành</h2>
     <p class="muted after-sales-intro">
-      Theo dõi trạng thái yêu cầu ngay bên dưới. Cập nhật đổi trả/bảo hành được quản lý riêng,
-      không làm thay đổi trạng thái giao hàng của đơn đã hoàn tất.
+      NEXTECH áp dụng 3 chính sách riêng: <strong>đổi hàng 1 đổi 1 trong 5 ngày</strong>,
+      <strong>trả hàng hoàn tiền trong 5 ngày</strong>, và <strong>bảo hành sửa chữa trong 1 tháng</strong>
+      kể từ ngày mua. Hàng bảo hành được gửi xưởng sửa và bàn giao lại cho chính khách hàng, không nhập vào kho bán.
     </p>
-    <p class="note" th:if="${returnPolicy.returnEligible()}">
-      Thời hạn đổi/trả: <strong th:text="${returnPolicy.returnWindowDays() + ' ngày'}">5 ngày</strong>
-      kể từ khi đơn hoàn tất lúc
-      <strong th:text="${#temporals.format(returnPolicy.completedAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
-      Hạn cuối: <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
-    </p>
-    <p class="note" th:unless="${returnPolicy.returnEligible()}">
-      Đã hết hạn đổi/trả từ
-      <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
-      Bạn vẫn có thể gửi yêu cầu bảo hành; cửa hàng sẽ đối chiếu điều kiện trên phiếu bảo hành.
-    </p>
+    <div class="note">
+      Ngày mua: <strong th:text="${#temporals.format(returnPolicy.purchaseAt(),'dd/MM/yyyy HH:mm')}">01/01/2026</strong>.
+      Hạn đổi hàng: <strong th:text="${#temporals.format(returnPolicy.exchangeDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
+      Hạn trả hàng: <strong th:text="${#temporals.format(returnPolicy.returnDeadline(),'dd/MM/yyyy HH:mm')}">06/01/2026</strong>.
+      Hạn bảo hành: <strong th:text="${#temporals.format(returnPolicy.warrantyDeadline(),'dd/MM/yyyy HH:mm')}">01/02/2026</strong>.
+    </div>
 
     <div class="after-sales-order-note">
       <strong>Thông báo:</strong> Khi Admin duyệt, nhận hàng, đổi hàng, hoàn tiền hoặc hoàn tất bảo hành,
@@ -91,20 +87,23 @@
           <div>
             <strong th:text="${r.productName()}">Tên sản phẩm</strong>
             <div class="after-sales-meta">
-              <span th:text="${r.requestType() == 'DOI_TRA' ? 'Đổi / trả' : 'Bảo hành'}">Đổi / trả</span>
+              <span th:text="${r.requestType() == 'DOI_HANG' ? 'Đổi hàng 1 đổi 1' : (r.requestType() == 'TRA_HANG' ? 'Trả hàng hoàn tiền' : (r.requestType() == 'BAO_HANH' ? 'Bảo hành sửa chữa 1 tháng' : 'Đổi / trả cũ'))}">Loại yêu cầu</span>
               · Số lượng: <strong th:text="${r.quantity()}">1</strong>
               · Mã yêu cầu #<span th:text="${r.id()}">1</span>
             </div>
           </div>
           <span class="after-sales-status"
-                th:classappend="${r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_DOI_HANG' or r.status() == 'DA_BAO_HANH' ? ' after-sales-status--success' : (r.status() == 'TU_CHOI' ? ' after-sales-status--rejected' : (r.status() == 'CHO_DUYET' ? ' after-sales-status--pending' : ' after-sales-status--progress'))}">
+                th:classappend="${r.status() == 'DA_HOAN_TIEN' or r.status() == 'DA_DOI_HANG' or r.status() == 'DA_TRA_KHACH' or r.status() == 'DA_BAO_HANH' ? ' after-sales-status--success' : (r.status() == 'TU_CHOI' ? ' after-sales-status--rejected' : (r.status() == 'CHO_DUYET' ? ' after-sales-status--pending' : ' after-sales-status--progress'))}">
             <span th:switch="${r.status()}">
               <span th:case="'CHO_DUYET'">Đã gửi – chờ cửa hàng duyệt</span>
               <span th:case="'DA_DUYET'">Đã duyệt – chờ tiếp nhận sản phẩm</span>
-              <span th:case="'DA_NHAN_HANG'">Cửa hàng đã nhận – đang xử lý</span>
-              <span th:case="'DA_HOAN_TIEN'">Đã hoàn tiền</span>
-              <span th:case="'DA_DOI_HANG'">Đã xác nhận đổi hàng</span>
-              <span th:case="'DA_BAO_HANH'">Đã hoàn tất bảo hành</span>
+              <span th:case="'DA_NHAN_HANG'">Cửa hàng đã nhận sản phẩm</span>
+              <span th:case="'DA_HOAN_TIEN'">Đã hoàn tiền – doanh thu ròng đã điều chỉnh</span>
+              <span th:case="'DA_DOI_HANG'">Đã đổi 1 đổi 1 – không thay đổi doanh thu</span>
+              <span th:case="'DANG_SUA_CHUA'">Sản phẩm đang được sửa tại xưởng</span>
+              <span th:case="'DA_SUA_XONG'">Xưởng đã sửa xong – chờ bàn giao cho khách</span>
+              <span th:case="'DA_TRA_KHACH'">Đã sửa chữa và bàn giao lại cho bạn</span>
+              <span th:case="'DA_BAO_HANH'">Đã hoàn tất bảo hành (yêu cầu cũ)</span>
               <span th:case="'TU_CHOI'">Yêu cầu bị từ chối</span>
               <span th:case="*">Đang cập nhật</span>
             </span>
@@ -121,7 +120,10 @@
           <span th:text="${r.adminNote()}">Thông tin xử lý</span>
         </div>
         <div class="after-sales-admin-note" th:if="${r.restocked()}">
-          Sản phẩm đã được Admin xác nhận đủ điều kiện nhập lại kho.
+          Sản phẩm trả hàng đã được kiểm tra và nhập lại kho bán được.
+        </div>
+        <div class="after-sales-admin-note" th:if="${r.requestType() == 'BAO_HANH'}">
+          Thiết bị bảo hành là tài sản của bạn; NEXTECH không nhập sản phẩm này vào tồn kho bán.
         </div>
       </article>
     </section>
@@ -138,7 +140,7 @@
         · Còn có thể gửi yêu cầu:
         <strong th:text="${remainingRequestQuantities.get(line.productId())}">1</strong>
       </p>
-      <form th:if="${remainingRequestQuantities.get(line.productId()) > 0}"
+      <form th:if="${remainingRequestQuantities.get(line.productId()) > 0 and returnPolicy.anyEligible()}"
             th:action="@{/tai-khoan/don-hang/{id}/doi-tra(id=${order.id()})}" method="post" style="margin-top:10px">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="productId" th:value="${line.productId()}">
@@ -149,8 +151,10 @@
           </label>
           <label>Loại yêu cầu
             <select class="input" name="requestType" required>
-              <option value="DOI_TRA" th:if="${returnPolicy.returnEligible()}">Đổi / trả sản phẩm (trong thời hạn)</option>
-              <option value="BAO_HANH">Yêu cầu bảo hành (theo phiếu bảo hành)</option>
+              <option value="" disabled selected>Chọn loại yêu cầu</option>
+              <option value="DOI_HANG" th:if="${returnPolicy.exchangeEligible()}">Đổi hàng 1 đổi 1 (trong 5 ngày)</option>
+              <option value="TRA_HANG" th:if="${returnPolicy.returnEligible()}">Trả hàng hoàn tiền (trong 5 ngày)</option>
+              <option value="BAO_HANH" th:if="${returnPolicy.warrantyEligible()}">Bảo hành sửa chữa tại xưởng (trong 1 tháng)</option>
             </select>
           </label>
         </div>
@@ -161,6 +165,9 @@
       </form>
       <div th:if="${remainingRequestQuantities.get(line.productId()) == 0}" class="after-sales-empty">
         Số lượng sản phẩm này đã có yêu cầu được tiếp nhận hoặc xử lý. Bạn có thể theo dõi kết quả trong lịch sử phía trên.
+      </div>
+      <div th:if="${remainingRequestQuantities.get(line.productId()) > 0 and !returnPolicy.anyEligible()}" class="after-sales-empty">
+        Đơn hàng đã hết thời hạn đổi hàng/trả hàng 5 ngày và bảo hành 1 tháng kể từ ngày mua.
       </div>
     </div>
   </div>
