@@ -174,23 +174,26 @@ class ReturnRequestServiceTest {
     }
 
     @Test
-    void warrantyMustBeSentToWorkshopRepairedAndReturnedToCustomer() {
+    void warrantyRequestedAfterFiveDaysMustBeSentToWorkshopRepairedAndReturnedToCustomer() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(8);
+        LocalDateTime requestAt = purchaseAt.plusDays(6);
+        when(orders.get(10L)).thenReturn(completedOrder(purchaseAt));
         ReturnRequest received = new ReturnRequest(
             7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "BAO_HANH", "Thiết bị không khởi động được.",
-            "DA_NHAN_HANG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "DA_NHAN_HANG", null, false, requestAt, requestAt,
             "KHONG_NHAP_KHO", 0L, null
         );
         ReturnRequest repairing = new ReturnRequest(
             7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "BAO_HANH", "Thiết bị không khởi động được.",
-            "DANG_SUA_CHUA", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "DANG_SUA_CHUA", null, false, requestAt, requestAt,
             "KHONG_NHAP_KHO", 0L, null
         );
         ReturnRequest repaired = new ReturnRequest(
             7L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
             "BAO_HANH", "Thiết bị không khởi động được.",
-            "DA_SUA_XONG", null, false, LocalDateTime.now(), LocalDateTime.now(),
+            "DA_SUA_XONG", null, false, requestAt, requestAt,
             "KHONG_NHAP_KHO", 0L, null
         );
         when(requests.lockById(7L)).thenReturn(Optional.of(received), Optional.of(repairing), Optional.of(repaired));
@@ -204,6 +207,46 @@ class ReturnRequestServiceTest {
         verify(requests).updateStatus(7L, "DA_TRA_KHACH", "Khách đã nhận lại thiết bị.", false);
         verify(inventory, never()).restock(anyInt(), anyInt());
         verify(inventory, never()).receiveDefectiveReturn(anyInt(), anyInt(), anyLong(), anyString());
+    }
+
+    @Test
+    void warrantyRequestInFirstFiveDaysMustBeExchangedOneToOne() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(4);
+        LocalDateTime requestAt = purchaseAt.plusDays(4);
+        when(orders.get(10L)).thenReturn(completedOrder(purchaseAt));
+        ReturnRequest received = new ReturnRequest(
+            9L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "BAO_HANH", "Thiết bị lỗi nguồn.",
+            "DA_NHAN_HANG", null, false, requestAt, requestAt,
+            "KHONG_NHAP_KHO", 0L, null
+        );
+        when(requests.lockById(9L)).thenReturn(Optional.of(received));
+
+        assertTrue(service.warrantyOneToOneEligible(received));
+        service.markExchanged(9L, "Đã xuất máy mới cùng SKU.");
+
+        verify(inventory).issueExchangeReplacement(5, 1);
+        verify(requests).updateStatus(9L, "DA_DOI_HANG",
+            "Đã xuất máy mới cùng SKU.", false);
+        verify(requests, never()).updateRefunded(anyLong(), anyString(), anyLong());
+    }
+
+    @Test
+    void warrantyRequestInFirstFiveDaysCannotBeSentToWorkshop() {
+        LocalDateTime purchaseAt = LocalDateTime.now().minusDays(4);
+        LocalDateTime requestAt = purchaseAt.plusDays(4);
+        when(orders.get(10L)).thenReturn(completedOrder(purchaseAt));
+        ReturnRequest received = new ReturnRequest(
+            11L, 10L, "DH-10", 20L, 5, "Nova X6", 1,
+            "BAO_HANH", "Thiết bị lỗi nguồn.",
+            "DA_NHAN_HANG", null, false, requestAt, requestAt,
+            "KHONG_NHAP_KHO", 0L, null
+        );
+        when(requests.lockById(11L)).thenReturn(Optional.of(received));
+
+        assertThrows(IllegalArgumentException.class,
+            () -> service.sendWarrantyToWorkshop(11L, "Phiếu xưởng PX-002"));
+        verify(requests, never()).updateStatus(anyLong(), anyString(), any(), anyBoolean());
     }
 
     @Test
